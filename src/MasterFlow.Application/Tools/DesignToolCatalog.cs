@@ -71,6 +71,7 @@ public static class DesignToolCatalog
         ["sanitary-bypass"] = "Sanitary sewers",
         ["sewer-sulfide"] = "Sanitary sewers",
         ["sewer-acceptance-tests"] = "Sanitary sewers",
+        ["sewer-self-cleansing"] = "Sanitary sewers",
     };
 
     public static string Category(IDesignTool tool) => Map.TryGetValue(tool.Id, out var c) ? c : "Other";

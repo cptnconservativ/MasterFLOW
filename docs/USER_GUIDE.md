@@ -160,7 +160,7 @@ it covers (`*` means every premium feature, present and future), an issue date a
 | Detention and quality | Detention routing, pond storage from a TIN, erosion and sediment control | Multi-stage outlet designer, water quality and LID sizing |
 | Channels and structures | Backwater profile, channel profile and lining, culverts (HDS-5), outlet protection (HEC-14), stilling basins, bridge scour | Natural channel profiles (HEC-RAS method) |
 | HEC/HDS manual tools | Riprap (HEC-11), linings (HEC-15), AOP culverts (HEC-26), scour countermeasures (HEC-23), bridge debris and forces (HEC-9, HDS-7), deck drainage (HEC-21), stream stability (HEC-20), sediment transport (HDS-6), flood risk (HEC-17), regional regression (HDS-2), pump stations (HEC-24), spillways and breach (TR-60), snowmelt, pond sediment, groundwater mounding, underdrains | |
-| Sanitary sewers | Lift station and force main (`sanitary-lift-station`), sewer casings and trenchless crossings (`sewer-casing`), inverted siphons (`inverted-siphon`), sulfide build-up and corrosion (`sewer-sulfide`), drop structures and vortex drop shafts (`sewer-drop-structures`), gravity vs lift station life-cycle cost (`sewer-life-cycle-cost`), bypass pumping for tie-ins (`sanitary-bypass`), acceptance tests: air, vacuum, mandrel, exfiltration (`sewer-acceptance-tests`) | |
+| Sanitary sewers | Lift station and force main (`sanitary-lift-station`), sewer casings and trenchless crossings (`sewer-casing`), inverted siphons (`inverted-siphon`), sulfide build-up and corrosion (`sewer-sulfide`), drop structures and vortex drop shafts (`sewer-drop-structures`), gravity vs lift station life-cycle cost (`sewer-life-cycle-cost`), bypass pumping for tie-ins (`sanitary-bypass`), acceptance tests: air, vacuum, mandrel, exfiltration (`sewer-acceptance-tests`), self-cleansing and flushing (`sewer-self-cleansing`) | |
 | Structures and storage | Manhole sizing, pipe structural design (RCP class, flexible deflection), structure flotation, roof drains and scuppers, trash racks, weirs and Parshall flumes, water quality flow splitter, slope-area peak discharge, preliminary detention storage, underground detention | |
 | Cost | Quantity takeoff and opinion of probable cost | Cost estimate and bid tabulation |
 | Productivity and deliverables | | Batch scenarios, inverse design, drainage report builder, what-changed diff, plan-review pre-checker, review comment tracker |
@@ -568,6 +568,7 @@ the pre-checker, the redesign diff and inverse design all re-run those saved inp
 | 16 Sanitary sewers | Sanitary wet-weather flows and SWMM export | `sanitary-wet-weather` | ★ Premium |
 | 16 Sanitary sewers | Sewer sulfide build-up and corrosion | `sewer-sulfide` | Free |
 | 16 Sanitary sewers | Sewer acceptance tests | `sewer-acceptance-tests` | Free |
+| 16 Sanitary sewers | Sewer self-cleansing and flushing | `sewer-self-cleansing` | Free |
 
 The tool id is what the drainage report (`@tool <id>`), batch scenarios (`tool = <id>`) and inverse design refer to.
 
@@ -2312,6 +2313,26 @@ The tool reports:
 The C1244 times are built in for 48, 60 and 72 in. manholes; check them against the edition your specification cites,
 or enter the time for any manhole in its Required (s) column (D-812).
 
+## Sewer self-cleansing and flushing
+
+Free · `sewer-self-cleansing` · U.S. units
+
+Checks whether each sewer cleans itself at the flows it really carries, by the shear stress the flow puts on the pipe
+(τ = γ·R·S) at the daily minimum, the daily dry-weather peak and the design peak, besides the IDCM 2 ft/s rule. Give
+the sewers under [Reaches], or leave the table out to check the project's sanitary sewer network design.
+
+The tool reports:
+- the shear at each flow against the critical shear (1 Pa by default, Yao 1974), the largest grit particle the
+  daily peak moves, and the IDCM velocities at average and design peak
+- which lines are self-cleansing every day, which only at the design peak, and which never
+- a flushing program for the lines that are not: the interval, the flush flow that reaches 2 Pa, the water per flush
+  and per year, or jet cleaning where flow cannot do it
+- a "Design exceptions" table with the slope each failing line would need for 2 ft/s and for the critical shear
+
+Slopes are never changed: lines that fail are flagged for a design exception, with the flushing program as the
+maintenance commitment (D-817). The flushing intervals are MasterFlow defaults; replace them with the utility's
+records (`flushing schedule`, D-818).
+
 # Verification status and known limits
 
 Every tool is tested against independent hand calculations or published examples (listed in each tool's document under
@@ -2403,6 +2424,7 @@ are in its document under `docs/tools/`.
 - Great Lakes–Upper Mississippi River Board, *Recommended Standards for Water Works* (Ten States Standards), §38.3.
 - Great Lakes–Upper Mississippi River Board, *Recommended Standards for Wastewater Facilities* (Ten States Standards), 2014, §11, §33, §34 and Ch. 40.
 - ASTM F1417 (low-pressure air test of plastic gravity sewer lines), C1244 (vacuum test of concrete sewer manholes), D3034 (PVC sewer pipe and fittings).
+- Yao, K.M., "Sewer line design based on critical shear stress," *J. Environmental Engineering Division*, ASCE, 100(EE2), 1974.
 - ASCE MOP 60 / WEF MOP FD-5, *Gravity Sanitary Sewer Design and Construction*, 2nd ed., 2007; US EPA, *Process Design Manual for Sulfide Control in Sanitary Sewerage Systems*, 1974 (Pomeroy Z formula).
 - Fuller, S.K. and Petersen, S.R., *Life-Cycle Costing Manual for the Federal Energy Management Program*, NIST Handbook 135, 1995 edition.
 - US EPA, *Computer Tools for Sanitary Sewer System Capacity Analysis and Planning* (SSOAP), EPA/600/R-07/111, 2007; Rossman, L.A. and Huber, W.C., *SWMM Reference Manual Vol. I: Hydrology*, EPA, 2016, Ch. 10 (RDII).
