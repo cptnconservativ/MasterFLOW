@@ -3,11 +3,12 @@
 Tool id `interceptor-sizing` (free, U.S. units). Sizes pretreatment ahead of the building sewer: the grease
 interceptor for a food service establishment and the sand/oil separator for a garage, service area or vehicle wash.
 Rapid City IDCM (2012) §3.15.6 designs sewer service lines by the currently adopted plumbing code and sets no
-interceptor criteria of its own, so the code is an input (`UPC` or `IPC`).
+interceptor criteria of its own, so the code is an input: `SD` (default, the South Dakota State Plumbing Code,
+ARSD 20:54, which adopts the UPC), `UPC` or `IPC`.
 
 ## Input
 
-Keys: `code` (UPC), `drain time` (1 min), `fill factor` (0.75), `meals per peak hour` or `seats` with `meals per seat`
+Keys: `code` (SD), `drain time` (1 min), `fill factor` (0.75), `meals per peak hour` or `seats` with `meals per seat`
 (1), `dishwasher` (yes), `disposer` (no), `single service` (no), `hours of operation` (8), `minimum volume` (gal, the
 utility's FOG program minimum), `drained area` (ft²), `wash flow` (gpm), `wash detention` (10 min), and to check what
 is shown on the plans `provided volume` (gal), `provided rating` (gpm) and `provided oil separator` (gal).
@@ -38,8 +39,9 @@ Worked check (sample): DFU 4 + 2 × 3 + 4 + 6 + 4 × 4 = 36 → 1,250 gal (Table
 
 ## Decisions
 
-- **D-890** The IDCM names no plumbing code. UPC is the default (South Dakota's state plumbing code is based on the
-  UPC); the IPC is selectable. Which edition Rapid City enforces is to be confirmed.
+- **D-890** The IDCM names no plumbing code. Kyle (2026-11-29): use the State of South Dakota plumbing code. That code
+  (ARSD 20:54) adopts the Uniform Plumbing Code with state amendments, so `SD` (the default) uses the UPC tables; `UPC`
+  and `IPC` stay selectable for work elsewhere.
 - **D-891** UPC Table 1014.3.6 and Table 702.2(1) values were entered from the code as recalled, not checked against
   the adopted edition's printed table. Check them before relying on a final size.
 - **D-892** The meal method factors are the long-standing UPC Appendix H values (older editions); it is shown beside
@@ -57,7 +59,7 @@ Worked check (sample): DFU 4 + 2 × 3 + 4 + 6 + 4 × 4 = 36 → 1,250 gal (Table
 |---|---|
 | E-GI-001 | SI project |
 | E-GI-002 | Nothing to size |
-| E-GI-003 | A value is out of range, or the code is not UPC or IPC |
+| E-GI-003 | A value is out of range, or the code is not SD, UPC or IPC |
 | E-GI-004 | Fixture row: count, trap, DFU or dimensions |
 | W-GI-001 | DFU beyond UPC Table 1014.3.6 |
 | W-GI-002 | Hydromechanical flow above 100 gpm |

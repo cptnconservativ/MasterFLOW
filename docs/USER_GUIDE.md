@@ -2294,7 +2294,8 @@ locally; the tool flags them but does not model them (D-758).
 Free · `interceptor-sizing` · U.S. units
 
 Sizes the grease interceptor for a food service building and the sand/oil separator for a garage or vehicle wash,
-against the plumbing code the City has adopted (IDCM §3.15.6). Input: `code = UPC` or `IPC`, the kitchen fixtures
+against the plumbing code the City has adopted (IDCM §3.15.6). Input: `code = SD` (default, the South Dakota State
+Plumbing Code, which adopts the UPC), `UPC` or `IPC`, the kitchen fixtures
 (count, trap size or DFU, and the sink compartment dimensions), meals per peak hour (or seats), hours of operation,
 dishwasher and disposer, the utility's minimum volume, and for the separator the drained area or wash flow.
 

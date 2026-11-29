@@ -84,12 +84,21 @@ public class InterceptorSizingTests
     }
 
     [Fact]
+    public void SouthDakotaCode_IsTheDefault_AndUsesTheUpcTable()
+    {
+        var sd = Run(Sample.Replace("code = SD", ""));
+        Assert.Contains(sd.Tables, t => t.Title.StartsWith("UPC Table"));
+        Assert.Contains("South Dakota", sd.Tables.First(t => t.Title == "Grease interceptor sizing").Notes![0]);
+        Assert.Equal(sd.Summary, Run(Sample.Replace("code = SD", "code = UPC")).Summary);
+    }
+
+    [Fact]
     public void Ipc_HasNoGravityTable()
     {
-        var r = Run(Sample.Replace("code = UPC", "code = IPC"));
+        var r = Run(Sample.Replace("code = SD", "code = IPC"));
         Assert.DoesNotContain(r.Tables, t => t.Title.StartsWith("UPC Table"));
         Assert.Contains("2,700 gal", r.Summary[0]);
-        var noMeals = Run(Sample.Replace("code = UPC", "code = IPC").Replace("meals per peak hour = 120", ""));
+        var noMeals = Run(Sample.Replace("code = SD", "code = IPC").Replace("meals per peak hour = 120", ""));
         Assert.Contains(noMeals.Messages, m => m.Code == "I-GI-002");
     }
 
@@ -107,8 +116,8 @@ public class InterceptorSizingTests
     [Fact]
     public void BadInput_IsRefused()
     {
-        Assert.Contains(Run("code = UPC").Messages, m => m.Code == "E-GI-002");
-        Assert.Contains(Run(Sample.Replace("code = UPC", "code = NSPC")).Messages, m => m.Code == "E-GI-003");
+        Assert.Contains(Run("code = SD").Messages, m => m.Code == "E-GI-002");
+        Assert.Contains(Run(Sample.Replace("code = SD", "code = NSPC")).Messages, m => m.Code == "E-GI-003");
         Assert.Contains(Run(Sample.Replace("fill factor = 0.75", "fill factor = 1.5")).Messages, m => m.Code == "E-GI-003");
         Assert.Contains(Run(Sample.Replace("Mop sink	1	3", "Mop sink	1	6")).Messages, m => m.Code == "E-GI-004");
         Assert.Contains(Run(Sample.Replace("Mop sink	1	3", "Mop sink	1.5	3")).Messages, m => m.Code == "E-GI-004");

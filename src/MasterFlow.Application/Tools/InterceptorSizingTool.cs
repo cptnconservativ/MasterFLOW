@@ -16,7 +16,7 @@ public sealed class InterceptorSizingTool : IDesignTool
 {
     public string Id => "interceptor-sizing";
     public string Name => "Grease and sand/oil interceptors";
-    public string Description => "Grease interceptor and sand/oil separator sizing checked against the plumbing code (Rapid City IDCM §3.15.6 adopts the City's plumbing code): gravity grease interceptor volume by drainage fixture units (UPC Table 1014.3.6) and by meals per peak hour × waste flow × retention × storage factor, hydromechanical interceptor flow rating by fixture volume (PDI-G101, 75 % fill, 1 or 2 minute drain) with 2 lb grease capacity per gpm, and oil separators by drained area (IPC §1003.4.2.2) or vehicle wash flow × detention.";
+    public string Description => "Grease interceptor and sand/oil separator sizing checked against the plumbing code (Rapid City IDCM §3.15.6; South Dakota State Plumbing Code, UPC based, by default): gravity grease interceptor volume by drainage fixture units (UPC Table 1014.3.6) and by meals per peak hour × waste flow × retention × storage factor, hydromechanical interceptor flow rating by fixture volume (PDI-G101, 75 % fill, 1 or 2 minute drain) with 2 lb grease capacity per gpm, and oil separators by drained area (IPC §1003.4.2.2) or vehicle wash flow × detention.";
     public bool UsesNetwork => false;
 
     private const double GalPerFt3 = 7.48052;
@@ -58,7 +58,7 @@ public sealed class InterceptorSizingTool : IDesignTool
         # Grease and sand/oil interceptors for a restaurant with a two-bay service garage. U.S. units: in., gal, gpm, ft².
         # Fixtures: give DFU, or the trap size (in.) for the fixture units by trap. L, W, D (in.) and compartments size a
         # hydromechanical interceptor by fixture volume; leave them blank for fixtures that do not hold water (floor drains).
-        code = UPC                  # UPC or IPC: the plumbing code the City has adopted
+        code = SD                   # SD (South Dakota State Plumbing Code, UPC based), UPC or IPC
         drain time = 1              # min, PDI-G101 drainage period (1 or 2)
         fill factor = 0.75          # share of the compartment volume that drains
         meals per peak hour = 120
@@ -86,9 +86,11 @@ public sealed class InterceptorSizingTool : IDesignTool
             return ToolResult.Failed(title, CalcMessage.Error("E-GI-001", "The interceptor tool works in U.S. units (in., gal, gpm, ft²); switch the project to U.S. units."));
         var p = ToolInput.Parse(input);
         var msgs = new List<CalcMessage>();
-        string code = (p.Text("code") ?? "UPC").ToUpperInvariant();
-        if (code is not ("UPC" or "IPC")) msgs.Add(CalcMessage.Error("E-GI-003", $"code \"{p.Text("code")}\" is not UPC or IPC."));
-        bool upc = code == "UPC";
+        string code = (p.Text("code") ?? "SD").ToUpperInvariant();
+        if (code is "SOUTH DAKOTA" or "SDPC" or "ARSD") code = "SD";
+        if (code is not ("SD" or "UPC" or "IPC")) msgs.Add(CalcMessage.Error("E-GI-003", $"code \"{p.Text("code")}\" is not SD, UPC or IPC."));
+        bool upc = code is "SD" or "UPC";
+        string codeName = code == "SD" ? "South Dakota State Plumbing Code (ARSD 20:54, adopts the UPC)" : code;
         double drain = p.Number("drain time", 1), fill = p.Number("fill factor", 0.75);
         double? meals = p.OptionalNumber("meals per peak hour"), seats = p.OptionalNumber("seats");
         double turnover = p.Number("meals per seat", 1.0);
@@ -209,12 +211,12 @@ public sealed class InterceptorSizingTool : IDesignTool
         }
 
         if (sizeRows.Count > 0) tables.Insert(Math.Min(tables.Count, fixtures.Count > 0 ? 1 : 0), new ToolTable("Grease interceptor sizing", ["Method", "Basis", "Size (gal or gpm)"], sizeRows,
-            [$"Plumbing code: {code}{(upc ? "" : " (no gravity table; meal method and utility minimum shown)")}. The largest gravity volume governs."]));
+            [$"Plumbing code: {codeName}{(upc ? "" : " (no gravity table; meal method and utility minimum shown)")}. The largest gravity volume governs."]));
         if (upc && fixtures.Count > 0)
             tables.Add(new ToolTable("UPC Table 1014.3.6 gravity grease interceptors", ["DFU up to", "Volume (gal)"], UpcGravity.Select(x => (IReadOnlyList<object?>)[x.Dfu, x.Gal]).ToList()));
 
         if (disposer) msgs.Add(CalcMessage.Warning("W-GI-005", "A food waste disposer must not discharge to a grease interceptor under most codes and FOG programs (IPC §1003.3.2); route it to the sanitary sewer through a solids interceptor, or remove it."));
-        msgs.Add(CalcMessage.Info("I-GI-001", "Rapid City IDCM §3.15.6 designs service lines by the currently adopted plumbing code; the code edition and the sewer utility's FOG program govern. Toilets, urinals and other sanitary waste must not drain to a grease interceptor."));
+        msgs.Add(CalcMessage.Info("I-GI-001", "Rapid City IDCM §3.15.6 designs service lines by the currently adopted plumbing code (the South Dakota State Plumbing Code, ARSD 20:54, which adopts the UPC with state amendments); the sewer utility's FOG program also governs. Toilets, urinals and other sanitary waste must not drain to a grease interceptor."));
         msgs.Add(CalcMessage.Info("I-GI-003", "Maintenance: pump a gravity interceptor when grease and solids reach 25 % of the liquid depth; give the hauler access to every compartment."));
         if (summary.Count == 0) summary.Add("No interceptor sized: give fixtures, meals, a drained area or a wash flow.");
         return new ToolResult(title, summary, tables, msgs);
