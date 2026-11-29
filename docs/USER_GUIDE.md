@@ -160,7 +160,7 @@ it covers (`*` means every premium feature, present and future), an issue date a
 | Detention and quality | Detention routing, pond storage from a TIN, erosion and sediment control | Multi-stage outlet designer, water quality and LID sizing |
 | Channels and structures | Backwater profile, channel profile and lining, culverts (HDS-5), outlet protection (HEC-14), stilling basins, bridge scour | Natural channel profiles (HEC-RAS method) |
 | HEC/HDS manual tools | Riprap (HEC-11), linings (HEC-15), AOP culverts (HEC-26), scour countermeasures (HEC-23), bridge debris and forces (HEC-9, HDS-7), deck drainage (HEC-21), stream stability (HEC-20), sediment transport (HDS-6), flood risk (HEC-17), regional regression (HDS-2), pump stations (HEC-24), spillways and breach (TR-60), snowmelt, pond sediment, groundwater mounding, underdrains | |
-| Sanitary sewers | Lift station and force main (`sanitary-lift-station`), sewer casings and trenchless crossings (`sewer-casing`), inverted siphons (`inverted-siphon`), sulfide build-up and corrosion (`sewer-sulfide`), drop structures and vortex drop shafts (`sewer-drop-structures`), gravity vs lift station life-cycle cost (`sewer-life-cycle-cost`), bypass pumping for tie-ins (`sanitary-bypass`) | |
+| Sanitary sewers | Lift station and force main (`sanitary-lift-station`), sewer casings and trenchless crossings (`sewer-casing`), inverted siphons (`inverted-siphon`), sulfide build-up and corrosion (`sewer-sulfide`), drop structures and vortex drop shafts (`sewer-drop-structures`), gravity vs lift station life-cycle cost (`sewer-life-cycle-cost`), bypass pumping for tie-ins (`sanitary-bypass`), service area and population projection (`sanitary-service-area`) | |
 | Structures and storage | Manhole sizing, pipe structural design (RCP class, flexible deflection), structure flotation, roof drains and scuppers, trash racks, weirs and Parshall flumes, water quality flow splitter, slope-area peak discharge, preliminary detention storage, underground detention | |
 | Cost | Quantity takeoff and opinion of probable cost | Cost estimate and bid tabulation |
 | Productivity and deliverables | | Batch scenarios, inverse design, drainage report builder, what-changed diff, plan-review pre-checker, review comment tracker |
@@ -567,6 +567,7 @@ the pre-checker, the redesign diff and inverse design all re-run those saved inp
 | 16 Sanitary sewers | Gravity sewer vs lift station life-cycle cost | `sewer-life-cycle-cost` | Free |
 | 16 Sanitary sewers | Sanitary wet-weather flows and SWMM export | `sanitary-wet-weather` | ★ Premium |
 | 16 Sanitary sewers | Sewer sulfide build-up and corrosion | `sewer-sulfide` | Free |
+| 16 Sanitary sewers | Sanitary service area and population projection | `sanitary-service-area` | Free |
 
 The tool id is what the drainage report (`@tool <id>`), batch scenarios (`tool = <id>`) and inverse design refer to.
 
@@ -2287,6 +2288,26 @@ The tool reports:
 This is the MOP 60 sulfide analysis IDCM §3.12.14 asks for on sewers over 24 in. The Z screening stays in the
 sanitary sewer network tool, with the formula as printed. Drops, junctions and force main discharges release H2S
 locally; the tool flags them but does not model them (D-758).
+
+## Sanitary service area and population projection
+
+Free · `sanitary-service-area` · U.S. units
+
+Turns zoning or future land use by basin into dwelling units, population, EDUs and IDCM §3.12.2 sanitary flows, today
+and year by year to build-out. Input:
+- the zoning districts with their land use and density (`[Zoning]`; typical densities are used until you enter yours)
+- the basins, with one row for each zone in a basin, giving the manhole the basin drains to, the area, the share built
+  today, and the years the rest develops (`[Basins]`)
+
+The tool reports:
+- basin and service-area totals of population, EDU, average and peak flow today and at build-out (one EDU = PH × QP =
+  265 gpd)
+- a projection table at the chosen interval, with each basin's EDUs, and a chart
+- the `[Loads]` table for the sanitary sewer network design, and the `[Loads]` and `[Growth]` tables for the build-out
+  phasing tool
+
+The network design and the build-out tool read these loads from the project when their own input has no load tables,
+so a zoning change is carried through by running them again (D-807).
 
 # Verification status and known limits
 

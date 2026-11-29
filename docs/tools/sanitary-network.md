@@ -40,6 +40,7 @@ Tables:
   words, so unused ones can be left out. Land uses: `Residential` and `Multi-family` (Area and DU/ac, or Population),
   `Commercial`, `Industrial`, `Public` (Area, or an average Flow), and `Flow` (an average point flow with its own PF,
   default 1.0). A PF entered on any row replaces the land-use default for that row.
+  Without `[Loads]`, the loads come from the project's sanitary service area projection (`sanitary-service-area`, D-807), if it has one.
 - `[Pipes]` Name, From, To, Length (ft), Diameter (in), Up invert, Down invert, n. Leave Diameter blank to size the
   pipe and both inverts blank to design them.
 

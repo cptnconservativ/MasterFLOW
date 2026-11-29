@@ -194,6 +194,13 @@ public sealed class SanitarySewerTool : IDesignTool
             return ToolResult.Failed(title, CalcMessage.Error("E-SS-001", "The sanitary sewer tool works in U.S. units (gpm, in., ft) as the Rapid City IDCM and Ten States Standards are written; switch the project to U.S. units."));
         var p = ToolInput.Parse(input);
         var msgs = new List<CalcMessage>();
+        // No loads of its own: take them from the project's service area projection, when there is one (D-807).
+        if (!p.HasSection("Loads") && SanitaryServiceAreaTool.FromProject(context) is { } saArea)
+        {
+            input += "\n" + saArea.LoadsTable(saArea.LoadsYear);
+            p = ToolInput.Parse(input);
+            msgs.Add(CalcMessage.Info("I-SS-020", $"Loads ({saArea.LoadsYear:0}) from the project's sanitary service area projection; add a [Loads] table here to use your own."));
+        }
 
         string criteria = (p.Text("criteria") ?? "Rapid City").Trim().ToLowerInvariant();
         bool rc = criteria.StartsWith("rapid");
