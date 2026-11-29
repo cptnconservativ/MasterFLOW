@@ -160,7 +160,7 @@ it covers (`*` means every premium feature, present and future), an issue date a
 | Detention and quality | Detention routing, pond storage from a TIN, erosion and sediment control | Multi-stage outlet designer, water quality and LID sizing |
 | Channels and structures | Backwater profile, channel profile and lining, culverts (HDS-5), outlet protection (HEC-14), stilling basins, bridge scour | Natural channel profiles (HEC-RAS method) |
 | HEC/HDS manual tools | Riprap (HEC-11), linings (HEC-15), AOP culverts (HEC-26), scour countermeasures (HEC-23), bridge debris and forces (HEC-9, HDS-7), deck drainage (HEC-21), stream stability (HEC-20), sediment transport (HDS-6), flood risk (HEC-17), regional regression (HDS-2), pump stations (HEC-24), spillways and breach (TR-60), snowmelt, pond sediment, groundwater mounding, underdrains | |
-| Sanitary sewers | Lift station and force main (`sanitary-lift-station`), sewer casings and trenchless crossings (`sewer-casing`), inverted siphons (`inverted-siphon`), sulfide build-up and corrosion (`sewer-sulfide`), drop structures and vortex drop shafts (`sewer-drop-structures`), gravity vs lift station life-cycle cost (`sewer-life-cycle-cost`), bypass pumping for tie-ins (`sanitary-bypass`) | |
+| Sanitary sewers | Lift station and force main (`sanitary-lift-station`), force main surge and air valves (`force-main-surge`), sewer casings and trenchless crossings (`sewer-casing`), inverted siphons (`inverted-siphon`), sulfide build-up and corrosion (`sewer-sulfide`), drop structures and vortex drop shafts (`sewer-drop-structures`), gravity vs lift station life-cycle cost (`sewer-life-cycle-cost`), bypass pumping for tie-ins (`sanitary-bypass`) | |
 | Structures and storage | Manhole sizing, pipe structural design (RCP class, flexible deflection), structure flotation, roof drains and scuppers, trash racks, weirs and Parshall flumes, water quality flow splitter, slope-area peak discharge, preliminary detention storage, underground detention | |
 | Cost | Quantity takeoff and opinion of probable cost | Cost estimate and bid tabulation |
 | Productivity and deliverables | | Batch scenarios, inverse design, drainage report builder, what-changed diff, plan-review pre-checker, review comment tracker |
@@ -562,6 +562,7 @@ the pre-checker, the redesign diff and inverse design all re-run those saved inp
 | 16 Sanitary sewers | Sanitary sewer structural check at designed depths | `sanitary-deep-structural` | ★ Premium |
 | 16 Sanitary sewers | Sanitary sewer build-out projection and phasing | `sanitary-buildout` | ★ Premium |
 | 16 Sanitary sewers | Sanitary lift station and force main | `sanitary-lift-station` | Free |
+| 16 Sanitary sewers | Force main surge and air valves | `force-main-surge` | Free |
 | 16 Sanitary sewers | Sewer casing and trenchless crossing | `sewer-casing` | Free |
 | 16 Sanitary sewers | Sanitary bypass pumping plan for tie-ins | `sanitary-bypass` | Free |
 | 16 Sanitary sewers | Gravity sewer vs lift station life-cycle cost | `sewer-life-cycle-cost` | Free |
@@ -2197,6 +2198,30 @@ The tool reports:
 
 Ten States Standards Ch. 40 supplies the pump and force main limits. Neither it nor the IDCM sets detention times, so
 those come from the utility criteria named above (D-712).
+
+## Force main surge and air valves
+
+Free · `force-main-surge` · U.S. units
+
+Follows the water hammer in a sewage force main when the pumps trip on a power failure, by the method of
+characteristics: the pumps run down on their inertia (the maker's WR², or an estimate), the check valve closes when the
+flow reverses, and where the pressure falls to vapor the water column separates and later rejoins. Input: the pump
+curve, the wet well level at the trip, the discharge elevation, the force main diameter, C and K, the pipe material and
+DR (or the wave speed), the pressure class and the profile.
+
+The tool reports:
+- the wave speed, 2L/a, the Joukowsky surge and the time the check valve closes
+- maximum and minimum HGL and pressure along the main without air valves, with standard air valves and with anti-slam
+  air valves, against the pressure class plus any surge allowance
+- where the column separates, and whether the valves stop it
+- an air valve schedule from the profile (AWWA M51 practice: combination valves at high points, air release where an
+  ascent flattens, air/vacuum where a descent steepens, more on long runs) with large and small orifice sizes
+- charts of the profile with the envelopes, the head after the trip, and the pump run-down
+
+Ten States §49.4 asks that the force main withstand water hammer and that surge protection be evaluated; §49.2 puts air
+relief at high points. The IDCM sets no surge criterion for lift stations. The vapor cavity model overstates the
+pressure when columns rejoin, so treat the standard-valve result as an upper bound and confirm a design that separates
+with a full transient analysis (D-784).
 
 ## Sewer casing and trenchless crossing
 

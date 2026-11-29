@@ -56,7 +56,8 @@ Tables: `[Pump curve]` Q (gpm) and head (ft) for one pump; `[Force main profile]
 - **D-713** Ten States clauses are cited by chapter (Ch. 40, pumping stations and force mains) because the section
   numbers could not be checked against the 2014 text in this environment.
 - **D-714** NPSH, wet well geometry (submergence, vortices), standby power and transient analysis beyond Joukowsky
-  are left to the pump supplier and the design report.
+  are left to the pump supplier and the design report. The pump-trip transient and air valve sizing are in
+  `force-main-surge` (D-780..D-784).
 
 ## Messages
 

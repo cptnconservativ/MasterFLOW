@@ -59,6 +59,7 @@ public static class DesignToolCatalog
         // Sanitary sewer tools.
         ["sanitary-network"] = "Sanitary sewers",
         ["sanitary-lift-station"] = "Sanitary sewers",
+        ["force-main-surge"] = "Sanitary sewers",
         ["sewer-casing"] = "Sanitary sewers",
         ["inverted-siphon"] = "Sanitary sewers",
         ["sewer-life-cycle-cost"] = "Sanitary sewers",
