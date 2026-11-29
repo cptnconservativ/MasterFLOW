@@ -160,7 +160,7 @@ it covers (`*` means every premium feature, present and future), an issue date a
 | Detention and quality | Detention routing, pond storage from a TIN, erosion and sediment control | Multi-stage outlet designer, water quality and LID sizing |
 | Channels and structures | Backwater profile, channel profile and lining, culverts (HDS-5), outlet protection (HEC-14), stilling basins, bridge scour | Natural channel profiles (HEC-RAS method) |
 | HEC/HDS manual tools | Riprap (HEC-11), linings (HEC-15), AOP culverts (HEC-26), scour countermeasures (HEC-23), bridge debris and forces (HEC-9, HDS-7), deck drainage (HEC-21), stream stability (HEC-20), sediment transport (HDS-6), flood risk (HEC-17), regional regression (HDS-2), pump stations (HEC-24), spillways and breach (TR-60), snowmelt, pond sediment, groundwater mounding, underdrains | |
-| Sanitary sewers | Lift station and force main (`sanitary-lift-station`), sewer casings and trenchless crossings (`sewer-casing`), inverted siphons (`inverted-siphon`), sulfide build-up and corrosion (`sewer-sulfide`), drop structures and vortex drop shafts (`sewer-drop-structures`), gravity vs lift station life-cycle cost (`sewer-life-cycle-cost`), bypass pumping for tie-ins (`sanitary-bypass`) | |
+| Sanitary sewers | Lift station and force main (`sanitary-lift-station`), sewer casings and trenchless crossings (`sewer-casing`), inverted siphons (`inverted-siphon`), sulfide build-up and corrosion (`sewer-sulfide`), drop structures and vortex drop shafts (`sewer-drop-structures`), gravity vs lift station life-cycle cost (`sewer-life-cycle-cost`), bypass pumping for tie-ins (`sanitary-bypass`), grease and sand/oil interceptors (`interceptor-sizing`) | |
 | Structures and storage | Manhole sizing, pipe structural design (RCP class, flexible deflection), structure flotation, roof drains and scuppers, trash racks, weirs and Parshall flumes, water quality flow splitter, slope-area peak discharge, preliminary detention storage, underground detention | |
 | Cost | Quantity takeoff and opinion of probable cost | Cost estimate and bid tabulation |
 | Productivity and deliverables | | Batch scenarios, inverse design, drainage report builder, what-changed diff, plan-review pre-checker, review comment tracker |
@@ -567,6 +567,7 @@ the pre-checker, the redesign diff and inverse design all re-run those saved inp
 | 16 Sanitary sewers | Gravity sewer vs lift station life-cycle cost | `sewer-life-cycle-cost` | Free |
 | 16 Sanitary sewers | Sanitary wet-weather flows and SWMM export | `sanitary-wet-weather` | ★ Premium |
 | 16 Sanitary sewers | Sewer sulfide build-up and corrosion | `sewer-sulfide` | Free |
+| 16 Sanitary sewers | Grease and sand/oil interceptors | `interceptor-sizing` | Free |
 
 The tool id is what the drainage report (`@tool <id>`), batch scenarios (`tool = <id>`) and inverse design refer to.
 
@@ -2287,6 +2288,26 @@ The tool reports:
 This is the MOP 60 sulfide analysis IDCM §3.12.14 asks for on sewers over 24 in. The Z screening stays in the
 sanitary sewer network tool, with the formula as printed. Drops, junctions and force main discharges release H2S
 locally; the tool flags them but does not model them (D-758).
+
+## Grease and sand/oil interceptors
+
+Free · `interceptor-sizing` · U.S. units
+
+Sizes the grease interceptor for a food service building and the sand/oil separator for a garage or vehicle wash,
+against the plumbing code the City has adopted (IDCM §3.15.6). Input: `code = UPC` or `IPC`, the kitchen fixtures
+(count, trap size or DFU, and the sink compartment dimensions), meals per peak hour (or seats), hours of operation,
+dishwasher and disposer, the utility's minimum volume, and for the separator the drained area or wash flow.
+
+The tool reports:
+- the gravity grease interceptor volume by fixture units (UPC Table 1014.3.6) and by the meal method (meals × waste
+  flow × retention × storage factor), with the larger of those and the utility minimum governing
+- the hydromechanical alternative by fixture volume (PDI-G101: 75 % of the sink volume drained in 1 minute), its
+  rated flow and the grease capacity (2 lb per gpm)
+- the oil separator by drained area (6 ft³ for the first 100 ft² plus 1 ft³ per 100 ft², IPC §1003.4.2.2) or by wash
+  flow × detention, 2 ft deep below the outlet with an 18 in. water seal
+
+The IPC has no gravity interceptor table, so under `code = IPC` the meal method and the utility minimum size it. A
+food waste disposer draining to the interceptor is flagged (D-894).
 
 # Verification status and known limits
 
