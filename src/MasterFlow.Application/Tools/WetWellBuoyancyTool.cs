@@ -14,7 +14,7 @@ public sealed class WetWellBuoyancyTool : IDesignTool
 {
     public string Id => "wet-well-buoyancy";
     public string Name => "Wet well flotation and emergency storage";
-    public string Description => "Lift station wet well: flotation of the empty structure at the design groundwater and the 100-year flood (uplift against concrete, fillet, base extension soil; ballast or extension needed for the required FS; Ten States §42.24), and emergency storage in a power outage from the pump-on level to the overflow elevation in the wet well, incoming sewers, manholes and an emergency tank: how long it lasts at the peak and average flows, against the longest outage or the crew's response time (Ten States §47.2–47.433; Texas 30 TAC §217.63 longest outage in 60 months, 20 min minimum).";
+    public string Description => "Lift station wet well: flotation of the empty structure at the design groundwater and the 100-year flood (uplift against concrete, fillet, base extension soil; ballast or extension needed for the required FS; Ten States §42.24), and emergency storage in a power outage from the pump-on level to the overflow elevation in the wet well, incoming sewers, manholes and an emergency tank: how long it lasts at the peak and average flows, against the required time: 60 min of peak-hour flow above the high alarm by default with a standby generator (utility practice), or the longest outage or crew response time without one (Ten States §47; 30 TAC §217.63).";
     public bool UsesNetwork => false;
 
     private const double Gal = 7.4805;
@@ -90,14 +90,16 @@ public sealed class WetWellBuoyancyTool : IDesignTool
         FS required = 1.25
         # FS flood = 1.1           # factor for the flood case; blank = FS required
         # --- Emergency storage ---
-        pump on = 3372.5           # lead pump-on level: the well is assumed full to it when the power fails (30 TAC 217.63(h))
+        pump on = 3372.5           # lead pump-on level
         high alarm = 3373.5
         overflow elevation = 3381.5   # lowest point where sewage would escape (lowest rim, service or overflow pipe)
-        peak flow = 300            # gpm (storage is checked at the peak flow, 30 TAC 217.63(g))
+        peak flow = 300            # gpm, peak hour (storage is checked at it)
         average flow = 120
-        standby = portable pump    # none, portable pump, portable generator or generator (permanent, automatic transfer)
-        longest outage = 90        # min, longest outage in the utility's 60-month record (30 TAC 217.63(e))
-        response time = 60         # min from the alarm to a working portable pump or generator (Ten States §47.423)
+        standby = generator        # generator (permanent, automatic transfer), portable pump, portable generator or none
+        minimum storage time = 60  # min of peak-hour flow (Reno 1 h, Washoe County 2 h, Durham County 1 h)
+        storage from = high alarm  # or pump on
+        longest outage = 90        # min, longest outage in the utility's 60-month record (used with standby = none)
+        response time = 60         # min from the alarm to a working portable pump or generator (portable standby)
         tank volume = 15000        # gal emergency storage tank draining back to the wet well (Ten States §47.3); 0 = none
         tank inlet = 3373.5        # level at which the tank starts to fill
 
@@ -142,9 +144,10 @@ public sealed class WetWellBuoyancyTool : IDesignTool
         double? alarm = p.OptionalNumber("high alarm");
         double? qPeak = Need("peak flow", "the peak flow (gpm)");
         double qAvg = p.Number("average flow", qPeak ?? 0);
-        string standby = (p.Text("standby") ?? "none").Trim().ToLowerInvariant();
+        string standby = (p.Text("standby") ?? "generator").Trim().ToLowerInvariant();
+        string from = (p.Text("storage from") ?? "high alarm").Trim().ToLowerInvariant();
         double? outage = p.OptionalNumber("longest outage"), response = p.OptionalNumber("response time");
-        double minTime = p.Number("minimum storage time", 20);
+        double minTime = p.Number("minimum storage time", 60);
         double tankGal = p.Number("tank volume", 0);
         double tankInlet = p.Number("tank inlet", alarm ?? on ?? 0);
 
@@ -186,6 +189,8 @@ public sealed class WetWellBuoyancyTool : IDesignTool
         if (qPeak is <= 0 || !(qAvg > 0) || qAvg > qPeak) msgs.Add(CalcMessage.Error("E-WW-005", "Flows must be above zero, the average no more than the peak."));
         if (outage is < 0 || response is < 0 || !(minTime >= 0) || !(tankGal >= 0)) msgs.Add(CalcMessage.Error("E-WW-005", "Times and the tank volume cannot be negative."));
         if (standby is not ("none" or "portable pump" or "portable generator" or "generator")) msgs.Add(CalcMessage.Error("E-WW-005", "standby must be none, portable pump, portable generator or generator."));
+        if (from is not ("high alarm" or "pump on")) msgs.Add(CalcMessage.Error("E-WW-005", "storage from must be high alarm or pump on."));
+        if (from == "high alarm" && alarm is null && p.Has("storage from")) msgs.Add(CalcMessage.Error("E-WW-002", "Give the high alarm level (high alarm = …) to measure storage from it."));
         msgs.InsertRange(0, p.Errors);
         if (msgs.Any(m => m.Severity == MessageSeverity.Error)) return new(title, [], [], msgs);
 
@@ -237,35 +242,37 @@ public sealed class WetWellBuoyancyTool : IDesignTool
         double tPeak = vTotal / Qp, tAvg = vTotal / Qa;
         double? tAlarm = alarm is { } al && al < ovf ? (vTotal - Storage(al, onL, wwArea, wwTop, pipes, mhs, tankFt3, tankInlet)) / Qp : null;
         bool permanent = standby == "generator";
-        double? reqTime = standby switch
+        bool fromAlarm = from == "high alarm" && tAlarm is not null;
+        double tCheck = fromAlarm ? tAlarm!.Value : tPeak;
+        string fromText = fromAlarm ? $"above the high alarm {alarm:F2}" : $"above pump on {onL:F2}";
+        double reqTime = standby switch
         {
             "none" => Math.Max(outage ?? 0, minTime),
             "portable pump" or "portable generator" => Math.Max(response ?? 0, minTime),
-            _ => null,
+            _ => minTime,
         };
         string reqBasis = standby switch
         {
-            "none" => outage is null ? $"no standby: the {minTime:G3} min minimum (give longest outage)" : $"no standby: the longest outage {outage:G4} min (30 TAC 217.63(g), at least {minTime:G3} min)",
-            "generator" => "permanent generator with automatic transfer: no storage time required beyond the alarm margin",
-            _ => response is null ? $"{standby}: the {minTime:G3} min minimum (give response time)" : $"{standby}: response time {response:G4} min to detect, travel and connect (Ten States §47.423/§47.433, at least {minTime:G3} min)",
+            "none" => $"no standby power: the longer of the longest outage{(outage is null ? " (not given)" : $" {outage:G4} min")} and {minTime:G3} min",
+            "generator" => $"permanent generator: {minTime:G3} min of peak-hour flow, for a generator or transfer failure (utility practice, D-787)",
+            _ => $"{standby}: the longer of the response time{(response is null ? " (not given)" : $" {response:G4} min")} and {minTime:G3} min",
         };
         summary.Add($"Storage from pump on {onL:F2} to overflow {ovf:F2}: {vTotal * Gal:N0} gal (wet well {vWell * Gal:N0}, sewers and manholes {vColl * Gal:N0}, tank {vTank * Gal:N0}); lasts {tPeak:F0} min at the {qPeak:F0} gpm peak, {tAvg:F0} min at the {qAvg:F0} gpm average.");
-        if (reqTime is { } rt)
+        double vNeed = reqTime * Qp, vHave = tCheck * Qp;
         {
-            bool ok = tPeak >= rt - 1e-9;
-            summary.Add($"Required {rt:G4} min ({reqBasis}): {(ok ? "OK" : $"SHORT by {(rt * Qp - vTotal) * Gal:N0} gal")}.");
-            if (!ok) msgs.Add(CalcMessage.Warning("W-WW-004", $"Storage lasts {tPeak:F0} min at the peak flow, less than the {rt:G4} min required ({reqBasis}); add {(rt * Qp - vTotal) * Gal:N0} gal (an emergency tank draining back to the wet well, Ten States §47.3) or provide a permanent generator."));
-            if (standby == "none" && vColl > 1e-9 && vWell + vTank < rt * Qp)
+            bool ok = tCheck >= reqTime - 1e-9;
+            summary.Add($"Required {reqTime:G4} min ({reqBasis}); {fromText} the storage lasts {tCheck:F0} min at the peak: {(ok ? "OK" : $"SHORT by {(vNeed - vHave) * Gal:N0} gal")}.");
+            if (!ok) msgs.Add(CalcMessage.Warning("W-WW-004", $"Storage {fromText} lasts {tCheck:F0} min at the peak flow, less than the {reqTime:G4} min required ({reqBasis}); add {(vNeed - vHave) * Gal:N0} gal (a larger wet well or an emergency tank draining back to it, Ten States §47.3)."));
+            if (standby == "none" && vColl > 1e-9 && vWell + vTank < reqTime * Qp)
                 msgs.Add(CalcMessage.Warning("W-WW-006", "The storage relies on the incoming sewers and manholes with no standby power or pumping: collection system storage cannot be the only means of preventing an overflow (30 TAC 217.63(i)(2); Ten States §47.2 requires emergency pumping unless storage is adequate)."));
         }
-        else summary.Add($"Standby: {reqBasis}.");
-        if (permanent) msgs.Add(CalcMessage.Info("I-WW-003", "A permanent generator must start and run the station's full rated capacity (Ten States §47.2; firm capacity, 30 TAC 217.63(i)(1)), with fuel for the longest outage."));
-        if (tAlarm is { } ta && response is { } rs && ta < rs - 1e-9 && !permanent)
+        if (permanent) msgs.Add(CalcMessage.Info("I-WW-003", "A permanent generator must start and run the station's full rated capacity (Ten States §47.2; firm capacity, 30 TAC 217.63(i)(1)), with on-site fuel for at least 24 h at full load (Reno, Washoe County) and for the longest outage on record."));
+        if (tAlarm is { } ta && response is { } rs && ta < rs - 1e-9 && !permanent && !(fromAlarm && rs <= reqTime))
             msgs.Add(CalcMessage.Warning("W-WW-005", $"From the high alarm to overflow takes {ta:F0} min at the peak flow, less than the {rs:G4} min response time: lower the alarm or add storage (Ten States §47.423)."));
         if (alarm is { } al2 && al2 >= ovf) msgs.Add(CalcMessage.Warning("W-WW-007", $"The high alarm {al2:F2} is at or above the overflow {ovf:F2}."));
         if (outage is > 48 * 60 && standby is "generator" or "portable generator") msgs.Add(CalcMessage.Info("I-WW-004", "The longest outage exceeds 48 h: arrange a guaranteed fuel supply (30 TAC 217.63(g))."));
         if (ovf > wwTop && pipes.Count == 0 && mhs.Count == 0 && tankGal == 0) msgs.Add(CalcMessage.Info("I-WW-005", $"The overflow is above the inside top of the well ({wwTop:F2}); storage above it in the incoming sewers is not counted until they are listed."));
-        msgs.Add(CalcMessage.Info("I-WW-006", "Storage starts with the well full to the pump-on level (30 TAC 217.63(h)) and is checked at the peak flow (217.63(g)); the incoming sewers hold a level pool. The IDCM asks the report to address standby power (§3.13.2) but sets no storage time; Ten States §47 asks for storage that allows detection and response, without a number."));
+        msgs.Add(CalcMessage.Info("I-WW-006", $"Storage is checked at the peak flow {fromText}; the incoming sewers hold a level pool. The IDCM asks the report to address standby power (§3.13.2) and Ten States §47 asks for storage that allows detection and response, neither with a number; {minTime:G3} min follows utility standards (Reno 1 h and Washoe County 2 h of peak-hour flow above the high alarm, Durham County 1 h, all with generators). Change minimum storage time or storage from (high alarm or pump on)."));
 
         var sRows = new List<IReadOnlyList<object?>>();
         double hTop = ovf;
@@ -283,7 +290,7 @@ public sealed class WetWellBuoyancyTool : IDesignTool
         List<IReadOnlyList<object?>> kRows =
         [
             ["Storage pump on to overflow (gal)", R(vTotal * Gal, 0)], [$"Time at peak {qPeak:F0} gpm (min)", R(tPeak, 1)], [$"Time at average {qAvg:F0} gpm (min)", R(tAvg, 1)],
-            ["Alarm to overflow at peak (min)", tAlarm is null ? null : R(tAlarm.Value, 1)], ["Required (min)", reqTime is null ? null : R(reqTime.Value, 1)],
+            ["Alarm to overflow at peak (min)", tAlarm is null ? null : R(tAlarm.Value, 1)], ["Checked (min)", R(tCheck, 1)], ["Required (min)", R(reqTime, 1)],
         ];
         tables.Add(new("Emergency storage", ["Item", "Value"], kRows, [$"Basis: {reqBasis}."]));
         tables.Add(new("Storage by component (pump on to overflow)", ["Component", "Volume (gal)", "Minutes at peak"], cRows));

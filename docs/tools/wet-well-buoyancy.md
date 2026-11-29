@@ -9,10 +9,12 @@ pumping station structures shall be considered"; §41.1 protect the station from
 pumping capability is required "unless on-system overflow prevention is provided by adequate storage capacity"; §47.3
 storage tanks that drain back to the wet well; §47.423 and §47.433 storage, with an alarm, "to allow time for the
 detection of pump station failure" and the hookup of portable equipment. The Rapid City IDCM asks the report to address
-standby power (§3.13.2 h) and sets no storage time. Texas 30 TAC §217.63 gives the numbers used here: discharge
-prevention must last "at least equal to the longest power outage on record for the past 60 months … or at least 20
-minutes, whichever is longer" (g), designed for peak flows (g), with the wet well "full to the pump activation level when
-the power outage period begins" (h), and collection system storage "must not be used as a sole system" (i)(2).
+standby power (§3.13.2 h) and sets no storage time. Utility lift station standards that do give one, all of which
+also require a standby generator at every station: City of Reno (2024) §II.N.2, at least 1 hour of peak-hour design
+flow above the high water alarm; Washoe County (2021) §3.02.13(B), at least 2 hours of peak-hour design flow above the
+high water alarm; Durham County (2024) §3.10.A.7, at least 1 hour, pump on to overflow. Without a generator, Texas
+30 TAC §217.63(g) asks for the longest power outage in the past 60 months, at least 20 minutes, at peak flow, and says
+collection system storage "must not be used as a sole system" (i)(2).
 
 ## Input
 
@@ -25,7 +27,8 @@ round well of a Rinker size = the Rinker section, as in the structure buoyancy t
 
 Storage: `pump on`, `high alarm`, `overflow elevation` (lowest rim, service or overflow pipe), `peak flow`, `average
 flow` (gpm), `standby` (none, portable pump, portable generator, generator), `longest outage` and `response time`
-(min), `minimum storage time` (20 min), `tank volume` (gal) and `tank inlet` (level, default the high alarm).
+(min), `minimum storage time` (60 min), `storage from` (`high alarm`, the default, or `pump on`), `tank volume`
+(gal) and `tank inlet` (level, default the high alarm). `standby` defaults to `generator`.
 
 Tables: `[Incoming sewers]` name, D (in.), length, downstream and upstream inverts; `[Manholes]` name, inside diameter
 (ft), invert, rim.
@@ -40,9 +43,10 @@ Tables: `[Incoming sewers]` name, D (in.), length, downstream and upstream inver
 - Storage from the pump-on level to the overflow: the wet well up to its inside top; each incoming sewer as a level pool
   in a sloped circular pipe (200 slices, circular segment); manholes between their invert and rim; the tank once the
   level rises above its inlet. A stage-storage table gives the minutes to each level at the peak and the average flow.
-- Required time: no standby, the longest outage (at least 20 min); portable pump or generator, the response time (at
-  least 20 min); permanent generator with automatic transfer, none. The time from the high alarm to overflow at the
-  peak flow is checked against the response time.
+- Required time at the peak flow, measured above the high alarm (or above pump on): permanent generator, the
+  minimum storage time (60 min); portable pump or generator, the longer of the response time and the minimum; no
+  standby, the longer of the longest outage and the minimum. The time from the high alarm to overflow is also checked
+  against the response time.
 
 Hand checks (tests): forces equal the structure buoyancy tool's for the same well; half-full and full level pipes;
 the sample well holds π·8²/4 × 9 ft = 3,384 gal between pump on and overflow.
@@ -53,12 +57,15 @@ the sample well holds π·8²/4 × 9 ft = 3,384 gal between pump on and overflow
   Equipment is not counted unless entered as `other weight`. Ten States gives no factor of safety.
 - **D-786** The flood case uses the 100-year flood because Ten States §41.1 protects the station from it; it can carry
   its own FS (`FS flood`), since some agencies accept a lower factor for a rare event.
-- **D-787** Storage times come from Texas 30 TAC §217.63 (longest outage in the utility's 60-month record, 20 min
-  minimum, peak flow, well full to pump on). Neither the IDCM nor Ten States gives a number, and Texas is the only
-  published criterion found that does; change `minimum storage time` or the times for another agency.
-- **D-788** With portable equipment the storage must cover the response time (Ten States §47.423, §47.433 ask for
-  time to detect the failure and hook up); with a permanent generator no storage time is required, but the generator
-  must run the full rated capacity (§47.2) with fuel for the longest outage (Texas: a fuel contract over 48 h).
+- **D-787** (revised 2026-11-29: Kyle asked for industry-standard storage times and said their stations usually
+  have backup generators.) Default: a permanent generator and 60 min of peak-hour flow above the high alarm, the
+  common requirement of the utility standards above (Reno 1 h, Durham County 1 h; Washoe County asks for 2 h). The
+  storage covers a generator that fails to start or transfer until a crew arrives. The Reno, Washoe and Durham
+  numbers were read from summaries of the documents, not checked line by line.
+- **D-788** With portable equipment the storage must also cover the response time (Ten States §47.423, §47.433 ask
+  for time to detect the failure and hook up); with no standby power, the longest outage (Texas §217.63(g)). A
+  generator must run the full rated capacity (Ten States §47.2) with on-site fuel for at least 24 h at full load
+  (Reno, Washoe County).
 - **D-789** The incoming sewers are a level pool at the wet well level (no backwater slope), so the sewer storage is a
   slight overestimate for long, flat lines; the tank counts in full once the level passes its inlet.
 

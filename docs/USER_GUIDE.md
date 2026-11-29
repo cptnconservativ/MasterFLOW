@@ -2213,12 +2213,14 @@ The tool reports:
   concrete or base extension that would reach the required factor (Ten States §42.24, §41.1)
 - the storage from the pump-on level to the overflow in the well, the sewers, the manholes and the tank, and how many
   minutes it lasts at the peak and the average flow
-- the required time: the longest outage with no standby, the response time with portable equipment (at least 20 min),
-  none with a permanent generator; and the time from the high alarm to overflow
+- the required time at the peak flow above the high alarm: 60 min with a permanent generator (the default), the
+  response time with portable equipment and the longest outage with none, never less than 60 min; and the time from
+  the high alarm to overflow
 - a stage-storage table and a chart of the level against time after the power fails
 
-The IDCM and Ten States set no storage time, so the times follow Texas 30 TAC §217.63 (longest outage in 60 months, at
-least 20 min, at the peak flow, well full to pump on), which can be changed (D-787).
+The IDCM and Ten States set no storage time, so the default follows utility standards that require a generator at
+every station and still ask for 1 to 2 hours of peak-hour flow above the high alarm (Reno, Durham County, Washoe
+County); it can be changed (D-787).
 
 ## Sewer casing and trenchless crossing
 

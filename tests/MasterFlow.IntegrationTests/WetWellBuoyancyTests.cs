@@ -83,22 +83,30 @@ public class WetWellBuoyancyTests
     [Fact]
     public void Requirements_FollowTheStandbyArrangement()
     {
-        // No standby, 90 min outage, no tank: short, and relying on the sewers alone is flagged (30 TAC 217.63(i)(2)).
-        var none = Run(Sample.Replace("standby = portable pump", "standby = none").Replace("tank volume = 15000", "tank volume = 0"));
-        Assert.Equal(90, Item(none, "Emergency storage", "Required"));
+        static string Without(string s) => s.Replace("tank volume = 15000", "tank volume = 0");
+        // Default: permanent generator, 60 min of peak flow above the high alarm (utility practice).
+        var gen = Run(Sample);
+        Assert.Equal(60, Item(gen, "Emergency storage", "Required"));
+        Assert.Equal(Item(gen, "Emergency storage", "Alarm to overflow"), Item(gen, "Emergency storage", "Checked"));
+        Assert.Contains(gen.Messages, m => m.Code == "I-WW-003");
+        Assert.DoesNotContain(gen.Messages, m => m.Code is "W-WW-004" or "W-WW-005");
+        // Without the tank the generator case is short.
+        Assert.Contains(Run(Without(Sample)).Messages, m => m.Code == "W-WW-004");
+        // Measured from pump on instead of the alarm.
+        var fromOn = Run(Sample.Replace("storage from = high alarm", "storage from = pump on"));
+        Assert.Equal(Item(fromOn, "Emergency storage", "Time at peak"), Item(fromOn, "Emergency storage", "Checked"));
+        // No standby: the longest outage governs when it is longer than the minimum; relying on the sewers alone is flagged.
+        var none = Run(Without(Sample.Replace("standby = generator", "standby = none").Replace("longest outage = 90", "longest outage = 120")));
+        Assert.Equal(120, Item(none, "Emergency storage", "Required"));
         Assert.Contains(none.Messages, m => m.Code == "W-WW-004");
         Assert.Contains(none.Messages, m => m.Code == "W-WW-006");
-        // 20 minute floor when the outage record is shorter.
-        var shortOutage = Run(Sample.Replace("standby = portable pump", "standby = none").Replace("longest outage = 90", "longest outage = 5"));
-        Assert.Equal(20, Item(shortOutage, "Emergency storage", "Required"));
-        // Permanent generator: no storage time required.
-        var gen = Run(Sample.Replace("standby = portable pump", "standby = generator").Replace("tank volume = 15000", "tank volume = 0"));
-        Assert.DoesNotContain(gen.Messages, m => m.Code is "W-WW-004" or "W-WW-005");
-        Assert.Contains(gen.Messages, m => m.Code == "I-WW-003");
-        // Portable pump with a slow crew and no tank: short, and the alarm margin is too small.
-        var slow = Run(Sample.Replace("tank volume = 15000", "tank volume = 0"));
+        Assert.Equal(60, Item(Run(Sample.Replace("standby = generator", "standby = none").Replace("longest outage = 90", "longest outage = 5")), "Emergency storage", "Required"));
+        // Portable pump: the response time when longer than the minimum.
+        var slow = Run(Sample.Replace("standby = generator", "standby = portable pump").Replace("response time = 60", "response time = 90"));
+        Assert.Equal(90, Item(slow, "Emergency storage", "Required"));
         Assert.Contains(slow.Messages, m => m.Code == "W-WW-004");
-        Assert.Contains(slow.Messages, m => m.Code == "W-WW-005");
+        // The minimum is an input.
+        Assert.Equal(120, Item(Run(Sample.Replace("minimum storage time = 60", "minimum storage time = 120")), "Emergency storage", "Required"));
     }
 
     [Fact]
@@ -116,7 +124,8 @@ public class WetWellBuoyancyTests
         Assert.Contains(Run(Sample.Replace("shape = round", "shape = oval")).Messages, m => m.Code == "E-WW-003");
         Assert.Contains(Run(Sample.Replace("hatch area = 12", "hatch area = 500")).Messages, m => m.Code == "E-WW-003");
         Assert.Contains(Run(Sample.Replace("groundwater = 3380.0", "")).Messages, m => m.Code == "E-WW-002");
-        Assert.Contains(Run(Sample.Replace("standby = portable pump", "standby = prayer")).Messages, m => m.Code == "E-WW-005");
+        Assert.Contains(Run(Sample.Replace("standby = generator", "standby = prayer")).Messages, m => m.Code == "E-WW-005");
+        Assert.Contains(Run(Sample.Replace("storage from = high alarm", "storage from = rim")).Messages, m => m.Code == "E-WW-005");
         Assert.Contains(Run(Sample.Replace("average flow = 120", "average flow = 500")).Messages, m => m.Code == "E-WW-005");
         Assert.Contains(Run(Sample.Replace("MH-1	4	3376.2	3388.0", "MH-1	4	3390	3388.0")).Messages, m => m.Code == "E-WW-004");
         // Groundwater below the structure: no uplift.
