@@ -160,7 +160,7 @@ it covers (`*` means every premium feature, present and future), an issue date a
 | Detention and quality | Detention routing, pond storage from a TIN, erosion and sediment control | Multi-stage outlet designer, water quality and LID sizing |
 | Channels and structures | Backwater profile, channel profile and lining, culverts (HDS-5), outlet protection (HEC-14), stilling basins, bridge scour | Natural channel profiles (HEC-RAS method) |
 | HEC/HDS manual tools | Riprap (HEC-11), linings (HEC-15), AOP culverts (HEC-26), scour countermeasures (HEC-23), bridge debris and forces (HEC-9, HDS-7), deck drainage (HEC-21), stream stability (HEC-20), sediment transport (HDS-6), flood risk (HEC-17), regional regression (HDS-2), pump stations (HEC-24), spillways and breach (TR-60), snowmelt, pond sediment, groundwater mounding, underdrains | |
-| Sanitary sewers | Lift station and force main (`sanitary-lift-station`), sewer casings and trenchless crossings (`sewer-casing`), inverted siphons (`inverted-siphon`), sulfide build-up and corrosion (`sewer-sulfide`), drop structures and vortex drop shafts (`sewer-drop-structures`), gravity vs lift station life-cycle cost (`sewer-life-cycle-cost`), bypass pumping for tie-ins (`sanitary-bypass`) | |
+| Sanitary sewers | Lift station and force main (`sanitary-lift-station`), sewer casings and trenchless crossings (`sewer-casing`), inverted siphons (`inverted-siphon`), sulfide build-up and corrosion (`sewer-sulfide`), drop structures and vortex drop shafts (`sewer-drop-structures`), gravity vs lift station life-cycle cost (`sewer-life-cycle-cost`), bypass pumping for tie-ins (`sanitary-bypass`), acceptance tests: air, vacuum, mandrel, exfiltration (`sewer-acceptance-tests`) | |
 | Structures and storage | Manhole sizing, pipe structural design (RCP class, flexible deflection), structure flotation, roof drains and scuppers, trash racks, weirs and Parshall flumes, water quality flow splitter, slope-area peak discharge, preliminary detention storage, underground detention | |
 | Cost | Quantity takeoff and opinion of probable cost | Cost estimate and bid tabulation |
 | Productivity and deliverables | | Batch scenarios, inverse design, drainage report builder, what-changed diff, plan-review pre-checker, review comment tracker |
@@ -567,6 +567,7 @@ the pre-checker, the redesign diff and inverse design all re-run those saved inp
 | 16 Sanitary sewers | Gravity sewer vs lift station life-cycle cost | `sewer-life-cycle-cost` | Free |
 | 16 Sanitary sewers | Sanitary wet-weather flows and SWMM export | `sanitary-wet-weather` | ★ Premium |
 | 16 Sanitary sewers | Sewer sulfide build-up and corrosion | `sewer-sulfide` | Free |
+| 16 Sanitary sewers | Sewer acceptance tests | `sewer-acceptance-tests` | Free |
 
 The tool id is what the drainage report (`@tool <id>`), batch scenarios (`tool = <id>`) and inverse design refer to.
 
@@ -2288,6 +2289,29 @@ This is the MOP 60 sulfide analysis IDCM §3.12.14 asks for on sewers over 24 in
 sanitary sewer network tool, with the formula as printed. Drops, junctions and force main discharges release H2S
 locally; the tool flags them but does not model them (D-758).
 
+## Sewer acceptance tests
+
+Free · `sewer-acceptance-tests` · U.S. units
+
+Gives the pass criteria for the acceptance tests of a new gravity sewer and, when you enter field readings, marks
+each test pass or fail. The IDCM sets no test criteria, so the Ten States Standards it adopts are used (§33.85,
+§33.93–33.95, §34.7); the City's standard specifications govern where they differ. Fill in only the sections you
+need.
+
+The tool reports:
+- the low-pressure air test (ASTM F1417): the start pressure (3.5 psig plus 0.433 psi per ft of groundwater) and the
+  shortest time a 1.0 psi (or 0.5 psi) drop may take, for a section of one diameter or a main with its services, and
+  a reference table of minimum times by diameter
+- the manhole vacuum test (ASTM C1244): the shortest time for 10 in. Hg to fall to 9 in. Hg by manhole diameter and
+  depth
+- the go/no-go mandrel for flexible pipe at 5 % deflection (and 7.5 %), from the base inside diameter (built in for
+  ASTM D3034 SDR35 and SDR26, or from the OD and wall you give)
+- the allowed exfiltration or infiltration, 100 gal per inch of diameter per mile per day, for the test period and as
+  a drop in the riser, with the 2 ft minimum head checked
+
+The C1244 times are built in for 48, 60 and 72 in. manholes; check them against the edition your specification cites,
+or enter the time for any manhole in its Required (s) column (D-812).
+
 # Verification status and known limits
 
 Every tool is tested against independent hand calculations or published examples (listed in each tool's document under
@@ -2378,6 +2402,7 @@ are in its document under `docs/tools/`.
 - NOAA Atlas 14 Precipitation-Frequency Atlas, Volume 8.
 - Great Lakes–Upper Mississippi River Board, *Recommended Standards for Water Works* (Ten States Standards), §38.3.
 - Great Lakes–Upper Mississippi River Board, *Recommended Standards for Wastewater Facilities* (Ten States Standards), 2014, §11, §33, §34 and Ch. 40.
+- ASTM F1417 (low-pressure air test of plastic gravity sewer lines), C1244 (vacuum test of concrete sewer manholes), D3034 (PVC sewer pipe and fittings).
 - ASCE MOP 60 / WEF MOP FD-5, *Gravity Sanitary Sewer Design and Construction*, 2nd ed., 2007; US EPA, *Process Design Manual for Sulfide Control in Sanitary Sewerage Systems*, 1974 (Pomeroy Z formula).
 - Fuller, S.K. and Petersen, S.R., *Life-Cycle Costing Manual for the Federal Energy Management Program*, NIST Handbook 135, 1995 edition.
 - US EPA, *Computer Tools for Sanitary Sewer System Capacity Analysis and Planning* (SSOAP), EPA/600/R-07/111, 2007; Rossman, L.A. and Huber, W.C., *SWMM Reference Manual Vol. I: Hydrology*, EPA, 2016, Ch. 10 (RDII).
