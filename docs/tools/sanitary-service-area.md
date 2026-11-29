@@ -12,9 +12,9 @@ phasing tool read, and both tools take them from the project when their own inpu
   `peaking` (`Rapid City` or `Harmon`), `reduction factors` (yes), `loads year` (`build-out`, `base` or a year: the
   year written to the network design's `[Loads]`).
 - `[Zoning]`: Zone, Land use (Residential, Multi-family, Commercial, Industrial, Public), DU/ac, Rate (gpm/ac, blank =
-  the IDCM rate), Description. Without it, MasterFlow's typical districts are used (GA 0.2, LDR 4, LDR-2 7, MDR 12,
-  HDR 24, MHR 7 DU/ac; NC, OC, GC, CBD commercial; LI, HI industrial; P public; PF open space with no flow). These
-  are typical values, not the zoning ordinance, and the tool warns until they are entered.
+  the IDCM rate), Description. Without it, the default districts are used: LDR 5 and MDR 25 DU/ac (confirmed
+  project defaults), and typical values for GA 0.2, LDR-2 7, HDR 24 and MHR 7 DU/ac; NC, OC, GC, CBD commercial; LI,
+  HI industrial; P public; PF open space with no flow. The tool warns when a basin uses one of the typical districts.
 - `[Basins]`: Basin, Manhole (where the basin's flow enters the sewer), Zone, Area (ac), Built (% developed in the base
   year), Start year, End year. Use one row for each zone in a basin. The undeveloped part develops evenly from Start to
   End (End blank = all in the Start year), the same ramp the build-out tool uses.
@@ -40,8 +40,8 @@ both sets of tables.
 
 - **D-805** IDCM §3.12.2 rates and factors are the defaults because Rapid City criteria come first. An EDU is defined
   as PH × QP (265 gpd), so non-residential flow can be stated in dwelling units.
-- **D-806** Densities belong to the zoning or future land use plan, so `[Zoning]` is input. The defaults are typical
-  values for the usual district types, and the tool warns while they are in use.
+- **D-806** Densities belong to the zoning or future land use plan, so `[Zoning]` is input. LDR 5 and MDR 25 DU/ac
+  are confirmed defaults (2026-11-29); the other districts are typical values, and the tool warns when one is used.
 - **D-807** The sanitary sewer network design uses the projection's loads when its input has no `[Loads]`. The
   build-out tool uses the base-year loads and growth, with the projection's years, when its input has neither
   `[Loads]` nor `[Growth]`. An input's own tables always win, and an info message says which source was used.
@@ -62,7 +62,7 @@ both sets of tables.
 | E-SV-005 | No basins |
 | W-SV-001 | Development runs past the build-out year |
 | W-SV-002 | Start year not after the base year |
-| W-SV-003 | Default zoning densities in use |
+| W-SV-003 | A typical (unconfirmed) default district is in use |
 | I-SV-001, 002, 004 | IDCM flows used; no I/I; a basin draining to several manholes |
 | I-SS-020 (network design) | Loads taken from the service area projection |
 | I-BO-010 (build-out) | Loads and growth taken from the service area projection |
@@ -70,8 +70,8 @@ both sets of tables.
 ## Verification
 
 `SanitaryServiceAreaTests` covers:
-- build-out and base-year totals worked by hand (5,167.5 people, 2,797.7 EDU, 514.85 gpm Qave, 1,433.3 gpm Qpeak with
-  RF 0.775)
+- build-out and base-year totals worked by hand (6,426.25 people, 3,272.7 EDU, 602.27 gpm Qave, 1,717.8 gpm Qpeak with
+  RF 0.775), and the LDR 5 / MDR 25 DU/ac defaults
 - the growth ramp, the projection years, and Harmon peaking
 - the network design reading the loads from the project, matching pasted loads, and its own `[Loads]` winning
 - the build-out tool giving the same result from the project as from pasted tables

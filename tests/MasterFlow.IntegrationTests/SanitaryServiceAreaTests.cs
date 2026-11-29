@@ -45,18 +45,29 @@ public class SanitaryServiceAreaTests
     [Fact]
     public void BuildOut_HandCalc()
     {
-        // DU: A 60×4 + 90×4 = 600, B 150×7 = 1050, C 25×12 = 300 → 1950; population 1950 × 2.65 = 5167.5.
-        // Residential Qave 100 × 5167.5 / 1440 = 358.85 gpm; commercial 3 × (12 + 40) = 156 gpm; public (park) 0.
-        // EDU = 514.85 × 1440 / 265 = 2797.7. Peak: RF(5167.5) = 0.775, RF(52 ac) = 1.0: 358.85×4.2×0.775 + 156×1.7 = 1433.3 gpm.
+        // DU: A 60×5 + 90×5 = 750, B 150×7 = 1050, C 25×25 = 625 → 2425; population 2425 × 2.65 = 6426.25.
+        // Residential Qave 100 × 6426.25 / 1440 = 446.27 gpm; commercial 3 × (12 + 40) = 156 gpm; public (park) 0.
+        // EDU = 602.27 × 1440 / 265 = 3272.7. Peak: RF(6426) = 0.775, RF(52 ac) = 1.0: 446.27×4.2×0.775 + 156×1.7 = 1717.8 gpm.
         var t = Total(Tool.Run(Sample, Us));
-        Assert.Equal(5168.0, (double)t[4]!, 0);
-        Assert.Equal(2797.7, (double)t[6]!, 1);
-        Assert.Equal(514.85, (double)t[8]!, 2);
-        Assert.Equal(1433.3, (double)t[10]!, 1);
-        // Base year 2026: 240 DU → 636 people, 44.17 + 36 gpm; RF(636) = 0.955: 44.17×4.2×0.955 + 36×1.7 = 238.4 gpm.
-        Assert.Equal(636.0, (double)t[3]!, 0);
-        Assert.Equal(80.17, (double)t[7]!, 2);
-        Assert.Equal(238.4, (double)t[9]!, 1);
+        Assert.Equal(6426.0, (double)t[4]!, 0);
+        Assert.Equal(3272.7, (double)t[6]!, 1);
+        Assert.Equal(602.27, (double)t[8]!, 2);
+        Assert.Equal(1717.8, (double)t[10]!, 1);
+        // Base year 2026: 300 DU → 795 people, 55.21 + 36 gpm; RF(795) = 0.955: 55.21×4.2×0.955 + 36×1.7 = 282.6 gpm.
+        Assert.Equal(795.0, (double)t[3]!, 0);
+        Assert.Equal(91.21, (double)t[7]!, 2);
+        Assert.Equal(282.6, (double)t[9]!, 1);
+    }
+
+    [Fact]
+    public void DefaultDensities_LdrFiveMdrTwentyFive_NoWarningWhenOnlyConfirmedZones()
+    {
+        var pr = SanitaryServiceAreaTool.Project(Sample, out _)!;
+        Assert.Equal(5.0, pr.Parts.First(x => x.Zone.Zone == "LDR").Zone.DuPerAc);
+        Assert.Equal(25.0, pr.Parts.First(x => x.Zone.Zone == "MDR").Zone.DuPerAc);
+        var r = Tool.Run("base year = 2026\nbuild-out year = 2030\n[Basins]\nBasin\tManhole\tZone\tArea (ac)\tBuilt (%)\nA\tMH-1\tLDR\t10\t100\nB\tMH-1\tMDR\t5\t100\n", Us);
+        Assert.True(r.Succeeded, Ok(r));
+        Assert.DoesNotContain(r.Messages, m => m.Code == "W-SV-003");
     }
 
     [Fact]
@@ -79,8 +90,8 @@ public class SanitaryServiceAreaTests
         var r = Tool.Run(Sample, Us);
         var rows = r.Tables.Single(t => t.Title == "Projection by year").Rows;
         Assert.Equal([2026.0, 2031.0, 2036.0, 2041.0, 2046.0, 2051.0, 2056.0], rows.Select(x => (double)x[0]!));
-        // 2041: everything but B (2032–2050: 9/18 built) is in. DU = 600 + 525 + 300 = 1425.
-        Assert.Equal(1425.0, (double)rows[3][2]!, 0);
+        // 2041: everything but B (2032–2050: 9/18 built) is in. DU = 750 + 525 + 625 = 1900.
+        Assert.Equal(1900.0, (double)rows[3][2]!, 0);
     }
 
     [Fact]
@@ -90,7 +101,7 @@ public class SanitaryServiceAreaTests
         var r = new SanitarySewerTool().Run(Network, ctx, out var layout);
         Assert.True(r.Succeeded, Ok(r));
         Assert.Contains(r.Messages, m => m.Code == "I-SS-020");
-        Assert.Equal(514.85, layout!.Sewers.Single(s => s.Name == "B-4").QaveGpm, 2);
+        Assert.Equal(602.27, layout!.Sewers.Single(s => s.Name == "B-4").QaveGpm, 2);
         // The same as pasting the generated [Loads].
         string loads = SanitaryServiceAreaTool.Project(Sample, out _)!.LoadsTable(2056);
         var pasted = new SanitarySewerTool().Run(Network + "\n" + loads, Us, out var layout2);
@@ -158,8 +169,8 @@ public class SanitaryServiceAreaTests
     public void Harmon_Peaking()
     {
         var r = Tool.Run(Sample.Replace("peaking = Rapid City", "peaking = Harmon"), Us);
-        // 514.85 gpm × Harmon(5.1675) = 1 + 14/(4 + √5.1675) = 3.2346 → 1665.3 gpm.
-        Assert.Equal(514.85 * (1 + 14 / (4 + Math.Sqrt(5.1675))), (double)Total(r)[10]!, 0);
+        // 602.27 gpm × Harmon(6.42625) = 1 + 14/(4 + √6.42625).
+        Assert.InRange((double)Total(r)[10]!, 602.27 * (1 + 14 / (4 + Math.Sqrt(6.42625))) - 0.1, 602.27 * (1 + 14 / (4 + Math.Sqrt(6.42625))) + 0.1);
     }
 
     [Theory]

@@ -2295,7 +2295,7 @@ Free · `sanitary-service-area` · U.S. units
 
 Turns zoning or future land use by basin into dwelling units, population, EDUs and IDCM §3.12.2 sanitary flows, today
 and year by year to build-out. Input:
-- the zoning districts with their land use and density (`[Zoning]`; typical densities are used until you enter yours)
+- the zoning districts with their land use and density (`[Zoning]`; without it LDR is 5 and MDR 25 DU/ac, and the other districts use typical densities until you enter yours)
 - the basins, with one row for each zone in a basin, giving the manhole the basin drains to, the area, the share built
   today, and the years the rest develops (`[Basins]`)
 
