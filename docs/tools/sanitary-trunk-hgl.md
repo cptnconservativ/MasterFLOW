@@ -58,7 +58,14 @@ A profile of the longest flow path shows rims, invert, crown, HGL (filled) and E
   give the downstream interceptor's HGL as an elevation when it is known. A network with several outlets falls back to
   free outfalls (W-TH-007).
 - **D-722** The IDCM sets no HGL criterion for sanitary sewers (only d/D ≤ 0.70 at peak, 3.12.4). The 1 ft rim and
-  service freeboards mirror the storm sewer clearance of IDCM 4.6.7 and are inputs, not City criteria.
+  service freeboards mirror the storm sewer clearance of IDCM 4.6.7 and are inputs, not City criteria. Checked
+  2026-11-30: no sanitary criterion found sets a numeric HGL freeboard. Most forbid surcharge at the design flow
+  instead, which the crown check already flags: Anne Arundel County Design Manual Ch. VII §II.D.1 (hydraulic gradient
+  "coincident with or slightly below the crown"; "designs allowing surcharging are not permitted"), City of Omaha
+  Wastewater Collection Design Manual (2019) §4.2 (HGL inside the pipe), and SD DANR Recommended Design Criteria
+  (1991) §I.A (no surcharge or overflow). Charlotte Water (2026) §11A.2.D.2 sizes for peak hour at 90 % full and
+  §11A.5.A.6 puts rims 2 ft above the 100-year flood. The 1 ft freeboards therefore apply only to the wet-weather
+  or overload cases where surcharge is accepted.
 - **D-723** d/D is checked on the HGL depth along the whole computed profile, as well as on normal depth. A sewer
   whose normal depth passes but whose backwater depth exceeds 0.70 gets W-TH-001 "although normal depth gives …".
 

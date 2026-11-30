@@ -44,8 +44,13 @@ Worked check (sample, 260 ft, K 1.9): 10 in. coef = 1.9/64.35 + 0.013² × 260/(
 ## Decisions
 
 - **D-745** Velocity: 3 ft/s at the average flow in barrel 1 (Ten States Standards, inverted siphons) and at the peak in
-  each daily barrel (ASCE MOP 60). The minimum flow is reported but not required to reach 3 ft/s. Ten States clauses
-  are cited by topic, as in D-713, because the 2014 text could not be checked in this environment.
+  each daily barrel (ASCE MOP 60). The minimum flow is reported but not required to reach 3 ft/s. Checked 2026-11-30
+  against the 2014 text: Ten States §35 asks for two barrels, 6 in. minimum, 3.0 ft/s at the design average flow,
+  the design average flow diverted to one barrel and either barrel removable. Other criteria say the same: SD DANR
+  Recommended Design Criteria (1991) §II.H (which adds that bends should not exceed 45° for cleaning equipment) (two barrels, 6 in. minimum,
+  3.0 ft/s at average flow, one barrel removable from service) and Anne Arundel County Design Manual Ch. VII
+  §II.E.1.g(2) (two pipes, 6 in., 3 fps at average daily flow, flushing where 3 fps is not reached). Omaha (2019) asks
+  for 3.5 ft/s; enter it as `min velocity` where that applies.
 - **D-746** Minimum barrel 8 in., the IDCM §3.12.4 minimum sewer size (Ten States allows 6 in.); change with `min
   barrel diameter`.
 - **D-747** Staging by side weirs in the inlet chamber with a sharp/broad-crested weir coefficient of 3.0 and 3 ft
