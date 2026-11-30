@@ -1985,7 +1985,10 @@ peak flows back, ready for **LandXML…** export to Civil 3D.
   exception from the Public Works Director.
 - Checks: d/D, velocities, Ten States minimum slope, 10 ft/s, minimum size, larger pipe upstream, n < 0.013, manhole
   spacing (400 / 500 ft), cover, slopes over 20 %, manhole drops, crowns and drop manholes (2 ft and more; the City
-  allows them only with written permission and never inside the manhole).
+  allows them only with written permission and never inside the manhole), and full capacity of at least 4 × the
+  design average flow in laterals and sub-mains (15 in. and smaller) and 2.5 × in larger sewers (SD DANR §II.E.1).
+  Where the SD DANR criteria and the Ten States Standards differ, the more stringent value is used and cited (D-920,
+  D-921).
 - Manholes: depth, Rinker 48 in. round or precast tee for 24 in. and larger, eccentric cone at 5.5 ft and deeper.
 - Hydrogen sulfide (IDCM 3.12.14): Z at 1 % to 105 % of peak flow on the flattest slope, for every pipe up to 24 in.
 - A profile of the longest flow path with rims, invert, crown and the peak water surface.
@@ -2025,20 +2028,20 @@ Input: reaches (length, size, inverts, peak flow) and manhole drops (inverts, pe
 The tool reports:
 - the velocity at half depth and at peak, with the slope that meets the limit, the drop to take out, and how many
   structures it needs
-- anchors on slopes of 20 % or more (Ten States §33.45: 36, 24 or 16 ft centers)
+- anchors on slopes of 20 % or more (Ten States §33.46, SD DANR §II.F.3.d: 36, 24 or 16 ft centers)
 - each drop's type:
   - under 2 ft: fillet the invert
   - 2 ft or more: outside drop connection (Ten States §34.2; Rapid City needs written permission and never allows
     internal drops, §3.12.10)
-  - 15 ft or more, or an inlet over 10 ft/s: vortex drop shaft
+  - 12 ft or more, or an inlet over 10 ft/s: vortex drop shaft
 - for each vortex drop shaft:
   - the size from D = k·(Q²/g)^0.2 (Jain; Yu and Lee), at least the inlet pipe and 24 in.
   - the overload margin, the approach Froude number and the intake critical depth
   - the share of the inlet energy to dissipate
 - a baffle drop shaft alternative (Odgaard et al. 2013): diameter, baffle spacing and count, plunge check
 
-The intake shape, dissipation chamber and air vent are left to a model study or the supplier (D-778). The 15 ft vortex
-height is a default to confirm, because no criterion sets it (D-776).
+The intake shape, dissipation chamber and air vent are left to a model study or the supplier (D-778). The 12 ft vortex
+height is the tallest conventional outside drop in the WSSC standard details; no criterion sets it directly (D-776).
 
 ## Sanitary wet-weather flows and SWMM export ★ Premium
 
@@ -2051,8 +2054,9 @@ storm. Paste a sanitary-network input here instead to run it on its own.
 - Hourly patterns for residential, commercial, industrial and public loads: 24 multipliers each, midnight–1 AM
   first, or the names `residential`, `commercial` and `flat`. The defaults are typical curves, since the IDCM gives no
   pattern. Replace them with metered data where you have it.
-- RDII by three RTK triangles (`rtk short`, `rtk medium`, `rtk long` = R, T in hours, K). **The defaults are
-  placeholders**, and the tool warns until you enter your own values calibrated to flow monitoring.
+- RDII by three RTK triangles (`rtk short`, `rtk medium`, `rtk long` = R, T in hours, K). T and K default to
+  mid-range published calibrations; **R is a placeholder**, and the tool warns until you enter your own values
+  calibrated to flow monitoring.
 - The design storm: the Rapid City 24-hour depth for `return period` 2, 10 or 100, or a `storm depth`, as an NRCS Type
   II or uniform storm. It starts at `storm start` hours after midnight of day 1.
 - `[Sewersheds]` gives the RDII area at each manhole. By default this is the load areas.
@@ -2189,16 +2193,18 @@ The tool reports:
   force main
 - operating points for one to all pumps, the firm capacity with the largest pump out of service against the peak
   flow, and brake horsepower with the next motor size
-- the force main velocity (2 ft/s minimum)
-- the wet well volume against V = T·Q/4 and the cycle times
-- detention at the initial average flow: wet well 30 min (City of Fort Wayne SA8.07.1); force main under 35 min needs
+- the force main velocity (2 to 8 ft/s, Ten States §49.1) and C no higher than 120 (§49.61)
+- the wet well volume against V = T·Q/4 and the cycle times (10 min for pumps under 3,000 gpm, 20 min for larger,
+  and one pump running at least 5 min per cycle at the minimum flow; SD DANR §III.G.3)
+- detention at the initial average flow: wet well 30 min fill time (Ten States §42.62); force main under 35 min needs
   nothing, 35 to 90 min protect the discharge manhole, over 90 min active H2S control (Clean Water Services Ch. 9);
   wet well plus force main 180 min (New Braunfels Utilities). All adjustable.
 - Joukowsky surge against the pressure class
 - air valves at high points
 
-Ten States Standards Ch. 40 supplies the pump and force main limits. Neither it nor the IDCM sets detention times, so
-those come from the utility criteria named above (D-712).
+The Ten States Standards (2014) §42 and §49 and the SD DANR criteria Ch. III supply the pump and force main limits,
+the more stringent where they differ (D-922). Neither they nor the IDCM set force main detention times, so those come
+from the utility criteria named above (D-712).
 
 ## Sewer casing and trenchless crossing
 
