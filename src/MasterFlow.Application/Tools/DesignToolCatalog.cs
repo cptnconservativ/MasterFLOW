@@ -74,6 +74,7 @@ public static class DesignToolCatalog
         ["interceptor-sizing"] = "Sanitary sewers",
         ["water-sewer-separation"] = "Sanitary sewers",
         ["low-pressure-sewer"] = "Sanitary sewers",
+        ["sanitary-service-area"] = "Sanitary sewers",
         ["sewer-acceptance-tests"] = "Sanitary sewers",
         ["sewer-self-cleansing"] = "Sanitary sewers",
     };
