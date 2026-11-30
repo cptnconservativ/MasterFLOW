@@ -75,10 +75,8 @@ Tables: `[Pump curve]` Q (gpm) and head (ft) for one pump; `[Force main profile]
     plastic pipe. A C over 120 gets W-LS-015.
   - Firm capacity (peak hourly flow with any unit out) and the 4 in. minimum force main are the same in both.
 - **D-714** NPSH, wet well geometry (submergence, vortices), standby power and transient analysis beyond Joukowsky
-  are left to the pump supplier and the design report. Wet well flotation and outage storage are in
-  `wet-well-buoyancy` (D-785..D-789).
   are left to the pump supplier and the design report. The pump-trip transient and air valve sizing are in
-  `force-main-surge` (D-780..D-784).
+  `force-main-surge` (D-780..D-784); wet well flotation and outage storage are in `wet-well-buoyancy` (D-785..D-789).
 
 ## Messages
 
