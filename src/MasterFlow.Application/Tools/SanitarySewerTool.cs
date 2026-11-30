@@ -22,19 +22,19 @@ public sealed class SanitarySewerTool : IDesignTool
     private const double GpmPerCfs = 448.831;
     private const double K = 1.486;
 
-    /// <summary>Ten States Standards (2014) §33.41 minimum slopes (ft/100 ft) for n = 0.013, by diameter (in.).</summary>
+    /// <summary>Minimum slopes (ft/100 ft) for n = 0.013, by diameter (in.): Ten States Standards (2014) §33.41, with 14 and 16 in. from SD DANR Recommended Design Criteria §II.F.3.a (the two tables agree where both list a size).</summary>
     public static readonly IReadOnlyDictionary<int, double> TenStatesMinSlopePct = new Dictionary<int, double>
     {
         [8] = 0.40, [10] = 0.28, [12] = 0.22, [14] = 0.17, [15] = 0.15, [16] = 0.14, [18] = 0.12, [21] = 0.10, [24] = 0.08,
         [27] = 0.067, [30] = 0.058, [33] = 0.052, [36] = 0.046, [39] = 0.041, [42] = 0.037,
     };
 
-    /// <summary>Ten States minimum slope (ft/ft) for a diameter in inches: the table value, or the slope giving 2 ft/s flowing full with n = 0.013 for sizes not in the table.</summary>
+    /// <summary>Ten States minimum slope (ft/ft) for a diameter in inches: the table value, or the slope giving 2 ft/s flowing full with n = 0.013 for sizes not in the table, and 3 ft/s full for 48 in. and larger (Ten States §33.41).</summary>
     public static double TenStatesMinSlope(double dIn)
     {
         int key = (int)Math.Round(dIn);
         if (Math.Abs(dIn - key) < 0.01 && TenStatesMinSlopePct.TryGetValue(key, out double pct)) return pct / 100;
-        return SlopeForFullVelocity(dIn / 12, 0.013, 2.0);
+        return SlopeForFullVelocity(dIn / 12, 0.013, dIn >= 48 - 1e-9 ? 3.0 : 2.0);
     }
 
     /// <summary>Slope (ft/ft) at which a circular pipe flowing full (or half full) runs at velocity <paramref name="v"/>.</summary>
@@ -194,6 +194,13 @@ public sealed class SanitarySewerTool : IDesignTool
             return ToolResult.Failed(title, CalcMessage.Error("E-SS-001", "The sanitary sewer tool works in U.S. units (gpm, in., ft) as the Rapid City IDCM and Ten States Standards are written; switch the project to U.S. units."));
         var p = ToolInput.Parse(input);
         var msgs = new List<CalcMessage>();
+        // No loads of its own: take them from the project's service area projection, when there is one (D-807).
+        if (!p.HasSection("Loads") && SanitaryServiceAreaTool.FromProject(context) is { } saArea)
+        {
+            input += "\n" + saArea.LoadsTable(saArea.LoadsYear);
+            p = ToolInput.Parse(input);
+            msgs.Add(CalcMessage.Info("I-SS-020", $"Loads ({saArea.LoadsYear:0}) from the project's sanitary service area projection; add a [Loads] table here to use your own."));
+        }
 
         string criteria = (p.Text("criteria") ?? "Rapid City").Trim().ToLowerInvariant();
         bool rc = criteria.StartsWith("rapid");
@@ -215,6 +222,7 @@ public sealed class SanitarySewerTool : IDesignTool
         double cover = p.Number("minimum cover", 5), mhDia = p.Number("manhole diameter", 4), wallIn = p.Number("wall thickness", 0);
         double nDefault = p.Number("n", 0.013), dropMhHeight = p.Number("drop manhole height", 2.0);
         double spacingSmall = p.Number("max spacing small", 400), spacingLarge = p.Number("max spacing large", 500);
+        double sdLateral = p.Number("SD lateral max diameter", 15);   // SD DANR §II.E.1: laterals and sub-mains full ≥ 4 × average, larger sewers ≥ 2.5 ×
         bool c2c = !(p.Text("pipe length") ?? "center to center").Trim().StartsWith("inside", StringComparison.OrdinalIgnoreCase);
         string vBasis = (p.Text("min velocity basis") ?? (rc ? "peak" : "full")).Trim().ToLowerInvariant();
         bool vAtPeak = !vBasis.StartsWith("full");
@@ -528,7 +536,10 @@ public sealed class SanitarySewerTool : IDesignTool
             if (x.N < 0.013 - 1e-9) { issues.Add("n"); msgs.Add(CalcMessage.Warning("W-SS-007", $"{x.Name}: n = {x.N:G3}; values below 0.013 are not permitted (IDCM 3.12.6 item 4).")); }
             if (x.Length > maxSpacing + 1e-9) { issues.Add("spacing"); msgs.Add(CalcMessage.Warning("W-SS-008", $"{x.Name}: manhole spacing {x.Length:F0} ft exceeds {maxSpacing:F0} ft for {dIn:G3} in. (IDCM 3.12.9 item 2" + (dIn <= 15 ? "; up to 450 ft with justification and approval)." : ")."))); }
             if (covUp < cover - 0.005 || covDn < cover - 0.005) { issues.Add("cover"); msgs.Add(CalcMessage.Warning("W-SS-009", $"{x.Name}: cover over the pipe is {Math.Min(covUp ?? 99, covDn ?? 99):F2} ft, less than {cover:G3} ft (IDCM 3.12.5); use insulation or berms, or lower the sewer.")); }
-            if (s > 0.20) { issues.Add("anchors"); msgs.Add(CalcMessage.Warning("W-SS-013", $"{x.Name}: slope {s * 100:F1} % is over 20 %; anchor the sewer (IDCM 3.12.6 item 3, Ten States §33.45).")); }
+            if (s > 0.20) { issues.Add("anchors"); msgs.Add(CalcMessage.Warning("W-SS-013", $"{x.Name}: slope {s * 100:F1} % is over 20 %; anchor the sewer (IDCM 3.12.6 item 3; Ten States §33.46 and SD DANR §II.F.3.d: anchors at 36, 24 or 16 ft centers).")); }
+            double sdFactor = dIn <= sdLateral + 1e-9 ? 4.0 : 2.5;
+            if (qAvGpm > 0 && qf * GpmPerCfs < sdFactor * qAvGpm - 1e-6)
+            { issues.Add("SD capacity"); msgs.Add(CalcMessage.Warning("W-SS-018", $"{x.Name}: full capacity {qf * GpmPerCfs:F0} gpm is less than {sdFactor:G2} × the {qAvGpm:F1} gpm design average flow (SD DANR Recommended Design Criteria §II.E.1.{(sdFactor > 3 ? "a, laterals and sub-mains" : "b, large sewers")})." )); }
 
             pipeResults.Add(new SanitaryPipeResult(x.Name, x.From, x.To, x.Length, dIn, x.N, x.Up!.Value, x.Dn!.Value, s, qPkGpm, qAvGpm,
                 x.Surcharged ? double.NaN : yPk, vPk, vAv, x.Surcharged, covUp, covDn, issues.ToList(), issues.Contains("V peak"),

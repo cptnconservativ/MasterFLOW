@@ -73,6 +73,14 @@ public sealed class SanitaryBuildoutTool : IDesignTool
             return ToolResult.Failed(title, CalcMessage.Error("E-BO-001", "The build-out tool works in U.S. units (gpm, in., ft), as the Rapid City IDCM and Ten States Standards are written; switch the project to U.S. units."));
         var p = ToolInput.Parse(input);
         var msgs = new List<CalcMessage>();
+        // No loads or growth of its own: take both from the project's service area projection, with its years (D-807).
+        if (!p.HasSection("Loads") && !p.HasSection("Growth") && SanitaryServiceAreaTool.FromProject(context) is { } saArea)
+        {
+            string yearKeys = (p.Has("base year") ? "" : $"base year = {saArea.BaseYear:0}\n") + (p.Has("build-out year") ? "" : $"build-out year = {saArea.BuildOutYear:0}\n");
+            input = yearKeys + input + "\n" + saArea.BuildoutTables();
+            p = ToolInput.Parse(input);
+            msgs.Add(CalcMessage.Info("I-BO-010", $"Existing loads ({saArea.BaseYear:0}) and growth to {saArea.BuildOutYear:0} from the project's sanitary service area projection; add [Loads] and [Growth] here to use your own."));
+        }
         double baseYear = p.Number("base year", DateTime.Today.Year), endYear = p.Number("build-out year", baseYear + 30);
         double horizon = p.Number("decision horizon", 20), every = p.Number("report every", 5), maxDd = p.Number("max d/D", 0.70);
         if (Math.Abs(baseYear - Math.Round(baseYear)) > 1e-9 || Math.Abs(endYear - Math.Round(endYear)) > 1e-9) msgs.Add(CalcMessage.Error("E-BO-002", "base year and build-out year must be whole years."));

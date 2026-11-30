@@ -19,6 +19,7 @@ network with `redesign = no`), with the **planned** diameters and inverts given,
 | `max d/D` | 0.70 | IDCM 3.12.4 item 2 |
 
 - `[Loads]` today's loads, as in the sanitary sewer design.
+  Without `[Loads]` and `[Growth]`, both come from the project's sanitary service area projection, along with its years (`sanitary-service-area`, D-807).
 - `[Growth]` Manhole, Land use, Area (ac), DU/ac, Population, Flow (gpm), PF, Start year, End year: load added at that
   manhole (basin), rising linearly from none in the Start year to all of it in the End year. A blank End year adds it
   all in the Start year. Columns are found by their header words.
