@@ -21,7 +21,7 @@ public class SewerDropStructureTests
         Assert.Equal(["W-DS-003", "W-DS-006"], r.Messages.Where(m => m.Severity == MessageSeverity.Warning).Select(m => m.Code));
         var types = r.Tables.First(t => t.Title == "Drops").Rows.ToDictionary(x => (string)x[0]!, x => (string)x[9]!);
         Assert.StartsWith("Filleted", types["MH-12"]);       // 1.40 ft < 2 ft
-        Assert.StartsWith("Vortex", types["MH-14"]);         // 24 ft ≥ 15 ft
+        Assert.StartsWith("Vortex", types["MH-14"]);         // 24 ft ≥ 12 ft
         Assert.StartsWith("Outside", types["MH-20"]);        // 4.48 ft
         Assert.StartsWith("Vortex", types["T-2 drop 1/1"]);  // regrade of the 8 % reach
         Assert.False(Tool.Run(Sample, new DesignToolContext(UnitSystem.SI)).Succeeded);

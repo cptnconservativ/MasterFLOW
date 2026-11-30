@@ -17,7 +17,7 @@ tool to run it on its own; that input is designed by the sanitary-network method
 | `industrial pattern` | `flat` | Industrial loads |
 | `public pattern` | `commercial` | Public loads |
 | `point pattern` | `flat` | Point (Flow) loads |
-| `rtk short`, `rtk medium`, `rtk long` | 0.010, 1, 1 / 0.015, 4, 2 / 0.020, 10, 3 | R, T (h), K of each RTK triangle, or `none` |
+| `rtk short`, `rtk medium`, `rtk long` | 0.010, 1, 1.5 / 0.015, 3, 2.5 / 0.020, 6, 4.5 | R, T (h), K of each RTK triangle, or `none` |
 | `return period` | 10 | Rapid City 24-hour depth (2, 10 or 100 yr; IDCM depth–duration table) |
 | `storm depth` | blank | in.; replaces the Rapid City depth |
 | `storm duration`, `distribution` | 24 h, Type II | NRCS Type II (24 h only) or `uniform` |
@@ -72,9 +72,12 @@ hydrograph integrates to 4,356 ft³. At 0.5 h only the rising limbs respond: Σ 
 - **D-761** Default hourly patterns are MasterFlow's own typical curves (residential: low 0.40 at 4 AM, peaks 1.50 at
   9 AM and 1.30 at 8 PM; commercial and public: 0.40 at night, 1.55 to 1.78 from 8 AM to 4 PM; industrial flat). The
   IDCM gives no diurnal pattern. Replace them with metered data.
-- **D-762** RTK defaults (R = 0.010/0.015/0.020, T = 1/4/10 h, K = 1/2/3, ΣR = 4.5 %) are placeholders, not
-  values from a published table; the tool warns (W-WW-005) until they are entered. RDII depends on the
-  sewershed and must be calibrated to flow monitoring.
+- **D-762** RTK defaults: T = 1/3/6 h and K = 1.5/2.5/4.5 (changed 2026-11-30 from T = 1/4/10, K = 1/2/3) sit in
+  the middle of the published calibration ranges: MSD of Greater Cincinnati Flow Monitoring and Modeling Guidelines
+  Table 4-15 (short T 0.083–2 h, K 1–2; medium T 0.25–5 h, K 2–3; long T 0.5–10 h, K 3–7; T1 < T2 < T3,
+  1 ≤ K1 < K2 < K3) and HRSD regional practice (T2 2–4 h, T3 3–6 h, K2 1–3, K3 3–6). R = 0.010/0.015/0.020
+  (ΣR = 4.5 %) stays a placeholder: published R values range tenfold between sewersheds, and the tool warns
+  (W-WW-005) until all three triangles are entered. RDII must be calibrated to flow monitoring.
 - **D-763** The design storm is the Rapid City 24-hour depth from the IDCM depth–duration table used by the rational
   and hydrograph tools, distributed by NRCS Type II. IDCM §3.12 has no wet-weather design storm, so the return period is
   the engineer's (or the utility's) choice; 10 years is only the starting value.

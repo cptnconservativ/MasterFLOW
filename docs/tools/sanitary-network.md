@@ -25,8 +25,9 @@ Keys (defaults are the Rapid City values):
 | `max velocity` | 10 ft/s at half depth | IDCM 3.12.6 item 3 |
 | `minimum cover`, `wall thickness` | 5 ft over the top of pipe, 0 in. | IDCM 3.12.5 (4 ft for interceptors with no services) |
 | `manhole diameter`, `pipe length` | 4 ft, `center to center` | IDCM 3.12.6 item 7 (slope inside wall to inside wall); `inside to inside` uses the lengths as entered |
-| `drop manhole height` | 2 ft | Ten States §34.2 |
-| `max spacing small`, `max spacing large` | 400 ft (≤ 15 in.), 500 ft (≥ 18 in.) | IDCM 3.12.9 item 2 |
+| `drop manhole height` | 2 ft | Ten States §34.2; SD DANR §II.G.3 |
+| `max spacing small`, `max spacing large` | 400 ft (≤ 15 in.), 500 ft (≥ 18 in.) | IDCM 3.12.9 item 2; Ten States §34.1 and SD DANR §II.G.1 agree |
+| `SD lateral max diameter` | 15 in. | Sewers this size and smaller are laterals and sub-mains for the SD DANR §II.E.1 capacity check (D-920) |
 | `n` | 0.013 for blank cells | IDCM 3.12.6 item 4 |
 | `sizes` | 8, 10, 12, 15, 18, 21, 24, 27, 30, 36, 42, 48 | |
 | `h2s`, `h2s formula`, `EBOD residential`, `EBOD commercial` | yes, IDCM, 300, 500 mg/L | IDCM 3.12.14 |
@@ -117,6 +118,19 @@ common.
 - **D-709** Cover is measured to the top of the pipe as inside crown + `wall thickness` (default 0, thin-wall PVC).
   Enter the wall for concrete or ductile iron. The service-line requirement of IDCM 3.12.5 item 2b (top of main 1 ft
   below the service invert) needs the service inverts and is not checked.
+- **D-920** (Kyle, 2026-11-30: where the SD DANR Recommended Design Criteria and the Ten States Standards (2014)
+  differ, use the more stringent and cite it.) SD DANR §II.E.1 asks for a full running capacity of at least 4 × the
+  design average flow in laterals and sub-mains and 2.5 × in large sewers; the Ten States Standards have no such
+  rule, so it is an added check (W-SS-018), not a sizing rule. Neither manual defines a lateral by size: sewers of
+  `SD lateral max diameter` (15 in., the breakpoint both manuals use for manhole spacing) and smaller get 4 ×. The
+  IDCM peak (PF·RF at d/D ≤ 0.70) meets it for residential loads; commercial and public loads (PF 1.7 and 1.2) can
+  trip it.
+- **D-921** Minimum slopes: the Ten States §33.41 and SD DANR §II.F.3.a tables are the same where both list a size; 14
+  and 16 in. come from SD, 33 to 42 in. from Ten States. Sizes in neither table use the slope for 2.0 ft/s full, and
+  48 in. and larger 3.0 ft/s full (Ten States §33.41, the stricter; SD stops at 36 in.). Other conflicts resolved
+  to the stricter value: 8 in. minimum size (Ten States §33.1 and IDCM; SD allows 6 in. laterals), 10 ft/s high
+  velocity protection (Ten States §33.45 and IDCM; SD §II.F.6 says 15 ft/s), anchors at 20 % (both), 24 in. drop
+  pipe (both).
 - **D-710** One outlet per manhole (a gravity tree). Flow splits and overflows are not modelled.
 
 ## Messages
@@ -151,4 +165,5 @@ common.
 | W-SS-015 | Marginal or common H2S potential |
 | W-SS-016 | No listed size meets d/D |
 | W-SS-017 | Network pipe not circular (treated as circular) |
+| W-SS-018 | Full capacity below 4 × (laterals, sub-mains) or 2.5 × (larger sewers) the design average flow (SD DANR §II.E.1) |
 | I-SS-002 … 006 | Criteria in use, no I/I, H2S formula, sewers over 24 in., network source |
