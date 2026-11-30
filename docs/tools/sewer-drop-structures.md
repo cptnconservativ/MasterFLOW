@@ -9,7 +9,7 @@ Tool id `sewer-drop-structures` (free, U.S. units). It covers three things for s
 
 ## Input
 
-Keys: `n` (0.013), `max velocity` (10 ft/s at half depth), `drop pipe height` (2 ft), `vortex drop height` (15 ft),
+Keys: `n` (0.013), `max velocity` (10 ft/s at half depth), `drop pipe height` (2 ft), `vortex drop height` (12 ft),
 `max drop per structure` (30 ft), `vortex k` (1.2), `overload` (1.5), `min shaft diameter` (24 in.), and
 `baffle thickness` (0.5 ft).
 
@@ -65,8 +65,13 @@ Either table can be left out.
 
 - **D-775** The velocity test is at half depth (= full) as IDCM 3.12.6 item 3 words it. The peak-flow velocity is
   shown as well.
-- **D-776** A vortex shaft is chosen at 15 ft of drop by default. The IDCM, Ten States and ASCE MOP 60 give no
-  height, so this is a judgment value for Kyle to confirm (`vortex drop height`). An inlet over the velocity limit
+- **D-776** A vortex shaft is chosen at 12 ft of drop by default (changed 2026-11-30 from 15 ft). The IDCM, Ten
+  States, SD DANR and ASCE MOP 60 give no vortex height, so the default is the tallest conventional drop published
+  criteria allow: WSSC Standard Detail S-16 limits a Type B outside drop to 12 ft (influent slope 5 % or less; 7 ft at
+  5–15 %, 5 ft at 15–20 %), and Charlotte Water's 2026 Design Manual §11A.5.E.5.c limits an inside drop to 10 ft.
+  Above that a drop shaft is needed. ALCOSAN uses free-jet drops below about 40 ft and vortex shafts for large flows,
+  so the threshold stays a setting (`vortex drop height`). SD DANR II.N.3.f and WSSC both say drop manholes should be
+  avoided where the sewage is septic. An inlet over the velocity limit
   also gets a vortex shaft, as IDCM 3.12.6 names vortex-type structures for those reaches.
 - **D-777** The shaft is at least the inlet pipe and 24 in., for access and to keep solids moving; the hydraulic size
   alone is often smaller at sanitary flows.

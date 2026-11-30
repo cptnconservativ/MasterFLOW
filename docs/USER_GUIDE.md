@@ -2030,15 +2030,15 @@ The tool reports:
   - under 2 ft: fillet the invert
   - 2 ft or more: outside drop connection (Ten States §34.2; Rapid City needs written permission and never allows
     internal drops, §3.12.10)
-  - 15 ft or more, or an inlet over 10 ft/s: vortex drop shaft
+  - 12 ft or more, or an inlet over 10 ft/s: vortex drop shaft
 - for each vortex drop shaft:
   - the size from D = k·(Q²/g)^0.2 (Jain; Yu and Lee), at least the inlet pipe and 24 in.
   - the overload margin, the approach Froude number and the intake critical depth
   - the share of the inlet energy to dissipate
 - a baffle drop shaft alternative (Odgaard et al. 2013): diameter, baffle spacing and count, plunge check
 
-The intake shape, dissipation chamber and air vent are left to a model study or the supplier (D-778). The 15 ft vortex
-height is a default to confirm, because no criterion sets it (D-776).
+The intake shape, dissipation chamber and air vent are left to a model study or the supplier (D-778). The 12 ft vortex
+height is the tallest conventional outside drop in the WSSC standard details; no criterion sets it directly (D-776).
 
 ## Sanitary wet-weather flows and SWMM export ★ Premium
 
@@ -2051,8 +2051,9 @@ storm. Paste a sanitary-network input here instead to run it on its own.
 - Hourly patterns for residential, commercial, industrial and public loads: 24 multipliers each, midnight–1 AM
   first, or the names `residential`, `commercial` and `flat`. The defaults are typical curves, since the IDCM gives no
   pattern. Replace them with metered data where you have it.
-- RDII by three RTK triangles (`rtk short`, `rtk medium`, `rtk long` = R, T in hours, K). **The defaults are
-  placeholders**, and the tool warns until you enter your own values calibrated to flow monitoring.
+- RDII by three RTK triangles (`rtk short`, `rtk medium`, `rtk long` = R, T in hours, K). T and K default to
+  mid-range published calibrations; **R is a placeholder**, and the tool warns until you enter your own values
+  calibrated to flow monitoring.
 - The design storm: the Rapid City 24-hour depth for `return period` 2, 10 or 100, or a `storm depth`, as an NRCS Type
   II or uniform storm. It starts at `storm start` hours after midnight of day 1.
 - `[Sewersheds]` gives the RDII area at each manhole. By default this is the load areas.

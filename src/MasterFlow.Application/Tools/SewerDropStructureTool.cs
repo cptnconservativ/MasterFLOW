@@ -56,8 +56,8 @@ public sealed class SewerDropStructureTool : IDesignTool
         # Sewer drop structures and vortex drop shafts. U.S. units: flows gpm, diameters in., lengths and elevations ft.
         n = 0.013                   # Manning n (IDCM 3.12.6: not below 0.013)
         max velocity = 10           # ft/s at half depth (IDCM 3.12.6 item 3)
-        drop pipe height = 2        # ft; a drop connection is needed at 24 in. or more (Ten States §34.2)
-        vortex drop height = 15     # ft; drops this high or more (or with an inlet over the max velocity) get a vortex shaft
+        drop pipe height = 2        # ft; a drop connection is needed at 24 in. or more (Ten States §34.2; SD DANR criteria II.G.3)
+        vortex drop height = 12     # ft; drops this high or more (or with an inlet over the max velocity) get a vortex shaft (WSSC S-16: 12 ft outside drop maximum)
         max drop per structure = 30 # ft, for regrading a steep reach
         vortex k = 1.2              # D = k·(Q²/g)^0.2; 1.0–1.3 (Yu and Lee 2009)
         overload = 1.5              # the shaft should stay at k ≥ 1.0 up to this multiple of the peak flow
@@ -86,7 +86,7 @@ public sealed class SewerDropStructureTool : IDesignTool
             return ToolResult.Failed(title, CalcMessage.Error("E-DS-001", "The drop structure tool works in U.S. units (gpm, in., ft); switch the project to U.S. units."));
         var p = ToolInput.Parse(input);
         var msgs = new List<CalcMessage>();
-        double n = p.Number("n", 0.013), vMax = p.Number("max velocity", 10), dropPipe = p.Number("drop pipe height", 2), vortexH = p.Number("vortex drop height", 15);
+        double n = p.Number("n", 0.013), vMax = p.Number("max velocity", 10), dropPipe = p.Number("drop pipe height", 2), vortexH = p.Number("vortex drop height", 12);
         double maxDrop = p.Number("max drop per structure", 30), k = p.Number("vortex k", 1.2), overload = p.Number("overload", 1.5);
         double minShaft = p.Number("min shaft diameter", 24), tBaffle = p.Number("baffle thickness", 0.5);
         if (!(n > 0) || !(vMax > 0) || !(dropPipe >= 0) || !(vortexH > 0) || !(maxDrop > 0) || !(k > 0) || !(overload >= 1) || !(minShaft >= 0) || !(tBaffle >= 0))
