@@ -51,9 +51,11 @@ Worked checks (sample):
 
 - **D-810** Criteria source. The IDCM is silent on acceptance testing, so the Ten States Standards it adopts are
   used: §33.85 (5 % deflection, at least 30 days after final backfill, no mechanical pulling device), §33.94 (100
-  gpd/in-mi, 2 ft minimum head), §33.95 (F1417 for plastic, composite and ductile iron; C828 clay; C924 concrete
-  under 27 in.; C1103 joint tests at 27 in. and larger) and §34.7 (manhole testing). Only the F1417 time is built in
-  for air tests; the other materials are noted.
+  gpd/in-mi, 2 ft minimum head), §33.95 (F1417 for plastic pipe, C828 for clay, C924 for concrete; other materials
+  by procedures the reviewing agency approves) and §34.7 (C1244 for concrete manholes), checked against the 2014
+  text on 2026-11-30. SD DANR §II.F.7–8 has the same 5 % deflection after 30 days but allows 200 gpd/in-mi; the
+  Ten States 100 is the more stringent and is used (Kyle, 2026-11-30). Only the F1417 time is built in for air
+  tests; the other materials are noted.
 - **D-811** F1417 times are computed, not looked up, from the standard's formula written in volume/area form so mixed
   diameters combine. Published tables round up to the next second and use the rounded K constant 0.000419; results
   agree within 0.1 %. The 0.433 psi/ft groundwater adjustment uses groundwater above the invert, and test pressures

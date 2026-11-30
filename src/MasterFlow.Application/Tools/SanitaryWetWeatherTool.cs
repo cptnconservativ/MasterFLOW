@@ -92,11 +92,11 @@ public sealed class SanitaryWetWeatherTool : IDesignTool
             industrial pattern = flat
             public pattern = commercial
             # RDII by three RTK triangles (EPA SSOAP / SWMM): R = fraction of the rain on the sewershed entering the sewer,
-            # T = hours to peak, K = recession time / T. These defaults are placeholders: calibrate R, T and K to flow
-            # monitoring of this or a similar sewershed.
-            rtk short = 0.010, 1, 1
-            rtk medium = 0.015, 4, 2
-            rtk long = 0.020, 10, 3
+            # T = hours to peak, K = recession time / T. T and K sit mid-range in published calibrations (MSD Greater
+            # Cincinnati Table 4-15, HRSD); R is a placeholder: calibrate R, T and K to flow monitoring of this sewershed.
+            rtk short = 0.010, 1, 1.5
+            rtk medium = 0.015, 3, 2.5
+            rtk long = 0.020, 6, 4.5
             # Design storm: Rapid City 24-hour depth for the return period (2, 10 or 100 yr), or a storm depth; NRCS Type II.
             return period = 10
             storm depth =                 # in.; blank = Rapid City 24-hour depth for the return period
@@ -153,7 +153,7 @@ public sealed class SanitaryWetWeatherTool : IDesignTool
 
         // ---- RTK ----
         var rtk = new List<Rtk>();
-        foreach (var (key, label, def) in new[] { ("rtk short", "Short", "0.010, 1, 1"), ("rtk medium", "Medium", "0.015, 4, 2"), ("rtk long", "Long", "0.020, 10, 3") })
+        foreach (var (key, label, def) in new[] { ("rtk short", "Short", "0.010, 1, 1.5"), ("rtk medium", "Medium", "0.015, 3, 2.5"), ("rtk long", "Long", "0.020, 6, 4.5") })
         {
             string text = p.Text(key) ?? def;
             if (text.Trim().Equals("none", StringComparison.OrdinalIgnoreCase) || text.Trim() == "0") continue;
@@ -165,7 +165,7 @@ public sealed class SanitaryWetWeatherTool : IDesignTool
         double rTotal = rtk.Sum(x => x.R);
         if (rTotal > 1) msgs.Add(CalcMessage.Error("E-WW-005", $"R1 + R2 + R3 = {rTotal:G3}: more than all of the rain cannot enter the sewer."));
         if (!p.Has("rtk short") && !p.Has("rtk medium") && !p.Has("rtk long"))
-            msgs.Add(CalcMessage.Warning("W-WW-005", "RTK parameters are MasterFlow's placeholders (R = 0.010/0.015/0.020, T = 1/4/10 h, K = 1/2/3; 4.5 % of the rain). RDII varies tenfold between sewersheds: calibrate R, T and K to flow monitoring before relying on the result (D-762)."));
+            msgs.Add(CalcMessage.Warning("W-WW-005", "RTK parameters are defaults (R = 0.010/0.015/0.020, a placeholder 4.5 % of the rain; T = 1/3/6 h and K = 1.5/2.5/4.5 mid-range of published calibrations). RDII varies tenfold between sewersheds: calibrate R, T and K to flow monitoring before relying on the result (D-762)."));
 
         // ---- storm ----
         int rp = (int)Math.Round(p.Number("return period", 10));

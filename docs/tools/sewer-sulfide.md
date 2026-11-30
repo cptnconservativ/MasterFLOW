@@ -17,7 +17,7 @@ values are as quoted in WSSC *Sewer Design Guidelines* (2008).
 
 Keys: `BOD` (mg/L BOD5, 250), `temperature` (°C, 20) or `temperature F`, `pH` (7.0), `pK1` (default from
 temperature), `initial sulfide` (mg/L, 0), `lateral sulfide` (mg/L in added flow, 0), `dissolved fraction` (0.8),
-`M gravity` (M′, 0.32×10⁻³ m/h), `m loss` (0.64), `M force main` (default by size, below), `k` (0.7),
+`M gravity` (M′, 0.32×10⁻³ m/h), `m loss` (0.64), `M force main` (default by size, below), `k` (0.8),
 `alkalinity` (A, 0.20), `calcareous alkalinity` (0.9), `design life` (75 yr), `allowable loss` (1.0 in.),
 `sulfide warning` (0.5 mg/L dissolved).
 
@@ -35,7 +35,7 @@ temperature), `initial sulfide` (mg/L, 0), `lateral sulfide` (mg/L in added flow
 - Full pipes (force mains, siphons, surcharged reaches): Δ[S] = M·t·EBOD·(4/d + 1.57), d in m, t = L/V in h;
   M = 1.0×10⁻³ m/h over 6 in., 0.3×10⁻³ m/h at 6 in. and smaller. No oxygen, no loss.
 - Where the flow rises, the added flow mixes in at `lateral sulfide`.
-- H2S share of dissolved sulfide j = 1/(1 + 10^(pH − pK1)), pK1 = 6.98 + 0.017·(25 − T).
+- H2S share of dissolved sulfide j = 1/(1 + 10^(pH − pK1)), pK1 = 7.04 + 0.014·(20 − T) (EPA 1985 Table 2-2 at 1,200 µmhos/cm).
 - Flux to the exposed wall φsw = 0.69·(s·u)^⅜·j·[DS]·b/P′ g/m²·h, P′ = πD − wetted perimeter, [DS] = dissolved
   fraction × the higher of [S]in and [S]out.
 - Concrete corrosion c = 11.5·k·φsw/A mm/yr; loss over the design life = c·life; years to the allowable loss.
@@ -49,17 +49,24 @@ temperature), `initial sulfide` (mg/L, 0), `lateral sulfide` (mg/L in added flow
 
 - **D-750** Gravity reaches use Pomeroy–Parkhurst (1977) as EPA 1985 and MOP 69 present it, with M′ = 0.32×10⁻³ m/h
   and m = 0.64, the low-loss value that predicts more sulfide (0.96 is the other published value). Both can be changed.
-  These values are from the published literature as recalled. They could not be checked against a copy of the EPA
-  manual in this environment.
+  Checked 2026-11-30 against EPA/625/1-85/018 §2.5.1.1: M′ = 0.32×10⁻³ with m = 0.96 is "moderately conservative"
+  and with m = 0.64 "more conservative" (Eqs. 2-23 to 2-25). EBOD = BOD·1.07^(T−20), the wall flux
+  0.69·(su)^⅜·j·[DS]·b/P′ (Eq. 2-21) and the corrosion rate 11.5·k·φsw/A (Eq. 2-28) were checked against the same
+  pages. EPA gives 1×10⁻³ m/h as reasonable for force mains favorable to sulfide build-up (§2.5.1.2), the value
+  used here above 6 in. The 0.8 dissolved fraction sits between the 70 % (Sacramento) and 88 % (Hillsborough
+  County) reported in §2.2.2.3.
 - **D-751** Full-flowing reaches use Pomeroy's full-pipe equation with the WSSC (2008) M values by size.
 - **D-752** Build-up is computed at the average daily flow with a warm-season temperature, the condition the EPA
   manual designs for; peak flows shorten the travel time and are not the critical case.
 - **D-753** Each reach is solved in closed form rather than by time steps, since its hydraulics are constant.
-- **D-754** pK1 is a linear fit to tabulated values (7.24 at 10 °C, 7.06 at 20 °C, 6.98 at 25 °C); give `pK1` to
-  override.
-- **D-755** Corrosion is evaluated at the worse end of each reach with k = 0.7 and A = 0.20 (siliceous aggregate)
-  by default. EPA gives k from 0.3 to 1.0 and A of 0.17 to 0.24 for siliceous and up to about 0.9 for calcareous
-  aggregate.
+- **D-754** pK1 = 7.04 + 0.014·(20 − T), an exact fit to EPA/625/1-85/018 Table 2-2 at a specific conductance of
+  1,200 µmhos/cm, typical of municipal wastewater (7.18 at 10 °C, 6.97 at 25 °C). EPA notes pK1 = 7.0 is a
+  reasonable approximation; give `pK1` to override. (Changed 2026-11-30 from a fit to the zero-conductance row.)
+- **D-755** Corrosion is evaluated at the worse end of each reach with k = 0.8 and A = 0.20 (granitic aggregate)
+  by default, the values of the EPA worked example (§2.5.2.2). EPA puts k at 0.3 to 0.4 where acid forms fast with
+  much condensate, and 0.9 to 1.0 in large pipes with moderate acid formation; A is 0.18 to 0.23 for granitic
+  aggregate, 0.9 calcareous, 0.4 mortar linings and 0.5 asbestos cement (Eq. 2-28). (k changed 2026-11-30 from
+  0.7.)
 - **D-756** The allowable loss defaults to 1 in., the usual concrete cover over the reinforcing (ASTM C76), over the
   IDCM §3.12.1 75-year life. Calcareous aggregate is offered only where A = 0.9 would bring the loss within the
   allowance.

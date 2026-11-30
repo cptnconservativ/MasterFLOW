@@ -3,7 +3,8 @@
 Tool id `sanitary-lift-station` (free, U.S. units). Checks a wastewater lift station and its force main and produces
 the hydraulic items Rapid City IDCM §3.13.3 item 2 asks the design report to contain: number and capacity of pumps,
 horsepower, the system head curve with the force main size, length and C, and detention times in the wet well and
-force main. Limits follow the Ten States Standards, *Recommended Standards for Wastewater Facilities* (2014), Ch. 40.
+force main. Limits follow the Ten States Standards, *Recommended Standards for Wastewater Facilities* (2014), §42 and §49, and the
+SD DANR *Recommended Design Criteria* Ch. III, using the more stringent where they differ (D-922).
 Stormwater pump stations use `pump-station` (HEC-24) instead.
 
 ## Input
@@ -11,7 +12,7 @@ Stormwater pump stations use `pump-station` (HEC-24) instead.
 Keys: `average flow`, `peak flow`, `initial average flow` (gpm; the first-year average dry-weather flow, default = average; `minimum flow` is read as the same key), `pumps` (identical, default
 2), `wet well diameter` (ft) or `wet well area` (ft²), `wet well bottom`, `pump off`, `lead on`, `lag on`, `high
 alarm`, `inlet invert`, `discharge elevation`, `force main length` (ft), `force main diameter` (in., inside), `hazen
-C` (120), `minor K`, `efficiency` (0.65), `min cycle time` (10 min), `wave speed` (1,300 ft/s), `pressure class`
+C` (120), `minor K`, `efficiency` (0.65), `min cycle time` (10 min for one pump under 3,000 gpm, 20 min at 3,000 gpm and more), `min run time` (5 min), `wave speed` (1,300 ft/s), `pressure class`
 (psi), `min velocity` (2 ft/s), `max velocity` (8 ft/s), `max wet well detention` (30 min), `force main
 detention protect` (35 min), `force main detention control` (90 min), `max total detention` (180 min).
 
@@ -42,7 +43,9 @@ Tables: `[Pump curve]` Q (gpm) and head (ft) for one pump; `[Force main profile]
 - **D-712** Detention limits (Kyle asked for industry-accepted values, 2026-11-26). Neither the IDCM nor the Ten
   States Standards gives a number; the IDCM asks for the times and for odor control to be addressed (§3.13.3 2d, 2e).
   Defaults, all at the initial (first-year) average dry-weather flow:
-  - Wet well: 30 min. City of Fort Wayne *Lift Station and Force Main Design* SA8.07.1: "The maximum detention time in
+  - Wet well: 30 min. Ten States §42.62 (checked 2026-11-30 against the 2014 text): the effective volume is based on
+    the design average flow and "a filling time not to exceed 30 minutes", with provisions so the fill time is not
+    exceeded at initial flows. City of Fort Wayne *Lift Station and Force Main Design* SA8.07.1: "The maximum detention time in
     the wet well shall average no more than thirty (30) minutes", computed for initial and build-out average flow; 30
     min at average flow is also the common textbook value (Ludwigson, *Lift Station Design*, PDH course 401).
   - Force main: Clean Water Services (Oregon) *Design and Construction Standards* Ch. 9 §9.01.3.i, detention = force
@@ -53,8 +56,24 @@ Tables: `[Pump curve]` Q (gpm) and head (ft) for one pump; `[Force main profile]
     retention time and force main flush time should not exceed 180 minutes").
   The wet well time uses the operating volume (V = Qavg·T, as the cycle-volume formula); the volume held below lead on
   is shown too.
-- **D-713** Ten States clauses are cited by chapter (Ch. 40, pumping stations and force mains) because the section
-  numbers could not be checked against the 2014 text in this environment.
+- **D-713** Ten States clauses are cited by section, checked against the 2014 text on 2026-11-30: firm capacity
+  §42.31, design capacity and 2 ft/s §42.38, wet well fill time §42.62, force main 2 to 8 ft/s and 4 in. minimum
+  §49.1, air and vacuum valves §49.2, termination §49.3, Hazen-Williams C §49.61.
+- **D-922** (Kyle, 2026-11-30: where the SD DANR criteria and the Ten States Standards differ, use the more stringent
+  and cite it.) Differences and the value used:
+  - Minimum cycle time: Ten States §42.62 defers to the pump maker; SD DANR §III.G.3 sets T of at least 20 min for
+    large pumps (3,000 gpm) and 10 min for smaller ones (15 min more desirable). The default `min cycle time` is the
+    SD value for one pump's rate; an entered value (such as the maker's) governs.
+  - Minimum run: SD DANR §III.G.3 asks that one pump run at least 5 min of every 30 at the minimum flow (W-LS-014,
+    `min run time`), read as one pump's run per cycle V/(Q − Qmin) at the initial average flow; stations with
+    3,000 gpm pumps are excepted, as SD excepts large stations. It pulls against the wet well detention limit, so
+    both are reported.
+  - Force main velocity: Ten States §49.1 asks for 2 ft/s at design pumping rates and SD §III.Q.2 at the design
+    average flow. One pump at the pump-off level is checked, which meets both; 8 ft/s maximum in both.
+  - Force main termination: Ten States §49.3 1 ft above the flow line, SD §III.Q.4 2 ft; 1 ft is listed (I-LS-003).
+  - Hazen-Williams C: Ten States §49.61 caps design C at 120 (100 for unlined iron or steel); SD only names C for
+    plastic pipe. A C over 120 gets W-LS-015.
+  - Firm capacity (peak hourly flow with any unit out) and the 4 in. minimum force main are the same in both.
 - **D-714** NPSH, wet well geometry (submergence, vortices), standby power and transient analysis beyond Joukowsky
   are left to the pump supplier and the design report.
 
@@ -82,4 +101,6 @@ Tables: `[Pump curve]` Q (gpm) and head (ft) for one pump; `[Force main profile]
 | W-LS-011 | Pump-on or alarm level at or above the inlet invert |
 | W-LS-012 | Operating point off the end of the pump curve |
 | W-LS-013 | Wet well plus force main detention over the total limit |
+| W-LS-014 | One pump runs less than 5 min per cycle at the minimum flow (SD DANR §III.G.3) |
+| W-LS-015 | Hazen-Williams C above 120 (Ten States §49.61) |
 | I-LS-001 … 003 | Air valves at high points; IDCM report items; limits in use |

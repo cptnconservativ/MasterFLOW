@@ -21,8 +21,8 @@ public sealed class SewerSulfideTool : IDesignTool
     /// <summary>Effective BOD (mg/L): BOD5·1.07^(T−20), T in °C.</summary>
     public static double Ebod(double bod, double tempC) => bod * Math.Pow(1.07, tempC - 20);
 
-    /// <summary>First ionization constant pK1 of H2S at <paramref name="tempC"/> °C: 6.98 at 25 °C rising about 0.017 per °C cooler (fitted to tabulated values 7.24 at 10 °C, 7.06 at 20 °C).</summary>
-    public static double PK1(double tempC) => 6.98 + 0.017 * (25 - tempC);
+    /// <summary>First ionization constant pK1 of H2S at <paramref name="tempC"/> °C: EPA/625/1-85/018 Table 2-2 at 1,200 µmhos/cm (municipal wastewater), 7.04 at 20 °C changing 0.014 per °C (7.18 at 10 °C, 6.97 at 25 °C).</summary>
+    public static double PK1(double tempC) => 7.04 + 0.014 * (20 - tempC);
 
     /// <summary>Fraction j of dissolved sulfide present as molecular H2S at the given pH.</summary>
     public static double H2SFraction(double pH, double pK1) => 1 / (1 + Math.Pow(10, pH - pK1));
@@ -66,8 +66,8 @@ public sealed class SewerSulfideTool : IDesignTool
         dissolved fraction = 0.8    # dissolved share of total sulfide
         M gravity = 0.00032         # m/h, Pomeroy–Parkhurst M' (EPA 1985)
         m loss = 0.64               # Pomeroy–Parkhurst m; 0.96 predicts less sulfide
-        k = 0.7                     # acid reaction factor, 0.3–1.0 (EPA 1985)
-        alkalinity = 0.20           # concrete alkalinity as CaCO3 fraction: 0.17–0.24 siliceous aggregate, about 0.9 calcareous
+        k = 0.8                     # acid reaction factor: 0.3–0.4 fast acid production, 0.8 EPA example, 0.9–1.0 large pipes (EPA 1985 §2.5.2)
+        alkalinity = 0.20           # concrete alkalinity as CaCO3 fraction: 0.18–0.23 granitic aggregate, 0.9 calcareous, 0.4 mortar lining (EPA 1985 Eq. 2-28)
         design life = 75            # years (Rapid City IDCM §3.12.1)
         allowable loss = 1.0        # in. of concrete that may be lost (cover over the reinforcing)
 
@@ -94,7 +94,7 @@ public sealed class SewerSulfideTool : IDesignTool
         double s0 = p.Number("initial sulfide", 0), sLat = p.Number("lateral sulfide", 0), fDs = p.Number("dissolved fraction", 0.8);
         double mPrime = p.Number("M gravity", 0.32e-3), mLoss = p.Number("m loss", 0.64);
         double? mFullIn = p.OptionalNumber("M force main");
-        double k = p.Number("k", 0.7), alk = p.Number("alkalinity", 0.20), life = p.Number("design life", 75), allow = p.Number("allowable loss", 1.0);
+        double k = p.Number("k", 0.8), alk = p.Number("alkalinity", 0.20), life = p.Number("design life", 75), allow = p.Number("allowable loss", 1.0);
         double calcAlk = p.Number("calcareous alkalinity", 0.9);
         double dsWarn = p.Number("sulfide warning", 0.5);
 
