@@ -70,6 +70,7 @@ public static class DesignToolCatalog
         ["sewer-drop-structures"] = "Sanitary sewers",
         ["sanitary-bypass"] = "Sanitary sewers",
         ["sewer-sulfide"] = "Sanitary sewers",
+        ["low-pressure-sewer"] = "Sanitary sewers",
         ["sewer-acceptance-tests"] = "Sanitary sewers",
         ["sewer-self-cleansing"] = "Sanitary sewers",
     };

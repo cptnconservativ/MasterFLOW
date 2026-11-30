@@ -160,7 +160,7 @@ it covers (`*` means every premium feature, present and future), an issue date a
 | Detention and quality | Detention routing, pond storage from a TIN, erosion and sediment control | Multi-stage outlet designer, water quality and LID sizing |
 | Channels and structures | Backwater profile, channel profile and lining, culverts (HDS-5), outlet protection (HEC-14), stilling basins, bridge scour | Natural channel profiles (HEC-RAS method) |
 | HEC/HDS manual tools | Riprap (HEC-11), linings (HEC-15), AOP culverts (HEC-26), scour countermeasures (HEC-23), bridge debris and forces (HEC-9, HDS-7), deck drainage (HEC-21), stream stability (HEC-20), sediment transport (HDS-6), flood risk (HEC-17), regional regression (HDS-2), pump stations (HEC-24), spillways and breach (TR-60), snowmelt, pond sediment, groundwater mounding, underdrains | |
-| Sanitary sewers | Lift station and force main (`sanitary-lift-station`), sewer casings and trenchless crossings (`sewer-casing`), inverted siphons (`inverted-siphon`), sulfide build-up and corrosion (`sewer-sulfide`), drop structures and vortex drop shafts (`sewer-drop-structures`), gravity vs lift station life-cycle cost (`sewer-life-cycle-cost`), bypass pumping for tie-ins (`sanitary-bypass`), acceptance tests: air, vacuum, mandrel, exfiltration (`sewer-acceptance-tests`), self-cleansing and flushing (`sewer-self-cleansing`) | |
+| Sanitary sewers | Lift station and force main (`sanitary-lift-station`), sewer casings and trenchless crossings (`sewer-casing`), inverted siphons (`inverted-siphon`), sulfide build-up and corrosion (`sewer-sulfide`), drop structures and vortex drop shafts (`sewer-drop-structures`), gravity vs lift station life-cycle cost (`sewer-life-cycle-cost`), bypass pumping for tie-ins (`sanitary-bypass`), low-pressure grinder pump sewers (`low-pressure-sewer`), acceptance tests: air, vacuum, mandrel, exfiltration (`sewer-acceptance-tests`), self-cleansing and flushing (`sewer-self-cleansing`) | |
 | Structures and storage | Manhole sizing, pipe structural design (RCP class, flexible deflection), structure flotation, roof drains and scuppers, trash racks, weirs and Parshall flumes, water quality flow splitter, slope-area peak discharge, preliminary detention storage, underground detention | |
 | Cost | Quantity takeoff and opinion of probable cost | Cost estimate and bid tabulation |
 | Productivity and deliverables | | Batch scenarios, inverse design, drainage report builder, what-changed diff, plan-review pre-checker, review comment tracker |
@@ -567,6 +567,7 @@ the pre-checker, the redesign diff and inverse design all re-run those saved inp
 | 16 Sanitary sewers | Gravity sewer vs lift station life-cycle cost | `sewer-life-cycle-cost` | Free |
 | 16 Sanitary sewers | Sanitary wet-weather flows and SWMM export | `sanitary-wet-weather` | ★ Premium |
 | 16 Sanitary sewers | Sewer sulfide build-up and corrosion | `sewer-sulfide` | Free |
+| 16 Sanitary sewers | Low-pressure grinder pump sewer | `low-pressure-sewer` | Free |
 | 16 Sanitary sewers | Sewer acceptance tests | `sewer-acceptance-tests` | Free |
 | 16 Sanitary sewers | Sewer self-cleansing and flushing | `sewer-self-cleansing` | Free |
 
@@ -2296,6 +2297,27 @@ This is the MOP 60 sulfide analysis IDCM §3.12.14 asks for on sewers over 24 in
 sanitary sewer network tool, with the formula as printed. Drops, junctions and force main discharges release H2S
 locally; the tool flags them but does not model them (D-758).
 
+## Low-pressure grinder pump sewer
+
+Free · `low-pressure-sewer` · U.S. units
+
+Designs a branched pressure sewer fed by grinder pump units, by Rapid City IDCM §3.14.1, §3.15.7 and §3.15.8. Input:
+the reaches of the main (downstream reach, length, the main elevation at each end, the units connected and the pump
+elevation of the lowest one), the discharge elevation, the grinder pump curve, and the service line, pump down volume
+and storage of the units.
+
+The tool reports:
+- the design flow of each reach by the rational method Q = 0.5·N + 20 gpm or the probability (pumps at once) method
+- the main size that keeps 2.5 ft/s, the friction and minor losses, and the HGL from the discharge to every branch end
+- for the lowest unit on each reach: the maximum static head, the TDH and discharge pressure, the pump flow, the
+  service line velocity, and the lowest elevation the pump can be set at 50 psig (the numbers §3.14.1 asks to record
+  for each lot)
+- the pipe rating against the pressure at pump shutoff, and the detention time to the discharge
+- the cleanouts (500 ft maximum), flushing connections, air release valves at high points and isolation valves
+- a profile chart of the main and its HGL along the longest branch
+
+Checks: 1¼ in. minimum main, 50 psig, 8 gpm at 50 psig, service 3–10 ft/s, pump cycle 3 h at 100 gpcd, 50 gal net
+storage and a 500 gal overflow tank. SDDENR Ch. III §R, which the IDCM adopts, is not checked (D-880).
 ## Sewer acceptance tests
 
 Free · `sewer-acceptance-tests` · U.S. units
