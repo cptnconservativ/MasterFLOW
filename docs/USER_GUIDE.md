@@ -160,7 +160,7 @@ it covers (`*` means every premium feature, present and future), an issue date a
 | Detention and quality | Detention routing, pond storage from a TIN, erosion and sediment control | Multi-stage outlet designer, water quality and LID sizing |
 | Channels and structures | Backwater profile, channel profile and lining, culverts (HDS-5), outlet protection (HEC-14), stilling basins, bridge scour | Natural channel profiles (HEC-RAS method) |
 | HEC/HDS manual tools | Riprap (HEC-11), linings (HEC-15), AOP culverts (HEC-26), scour countermeasures (HEC-23), bridge debris and forces (HEC-9, HDS-7), deck drainage (HEC-21), stream stability (HEC-20), sediment transport (HDS-6), flood risk (HEC-17), regional regression (HDS-2), pump stations (HEC-24), spillways and breach (TR-60), snowmelt, pond sediment, groundwater mounding, underdrains | |
-| Sanitary sewers | Lift station and force main (`sanitary-lift-station`), force main surge and air valves (`force-main-surge`), sewer casings and trenchless crossings (`sewer-casing`), inverted siphons (`inverted-siphon`), sulfide build-up and corrosion (`sewer-sulfide`), drop structures and vortex drop shafts (`sewer-drop-structures`), gravity vs lift station life-cycle cost (`sewer-life-cycle-cost`), bypass pumping for tie-ins (`sanitary-bypass`), grease and sand/oil interceptors (`interceptor-sizing`), water main and sewer separation and crossings (`water-sewer-separation`), low-pressure grinder pump sewers (`low-pressure-sewer`), service area and population projection (`sanitary-service-area`), acceptance tests: air, vacuum, mandrel, exfiltration (`sewer-acceptance-tests`), self-cleansing and flushing (`sewer-self-cleansing`) | |
+| Sanitary sewers | Lift station and force main (`sanitary-lift-station`), wet well flotation and emergency storage (`wet-well-buoyancy`), force main surge and air valves (`force-main-surge`), sewer casings and trenchless crossings (`sewer-casing`), inverted siphons (`inverted-siphon`), sulfide build-up and corrosion (`sewer-sulfide`), drop structures and vortex drop shafts (`sewer-drop-structures`), gravity vs lift station life-cycle cost (`sewer-life-cycle-cost`), bypass pumping for tie-ins (`sanitary-bypass`), grease and sand/oil interceptors (`interceptor-sizing`), water main and sewer separation and crossings (`water-sewer-separation`), low-pressure grinder pump sewers (`low-pressure-sewer`), service area and population projection (`sanitary-service-area`), acceptance tests: air, vacuum, mandrel, exfiltration (`sewer-acceptance-tests`), self-cleansing and flushing (`sewer-self-cleansing`) | |
 | Structures and storage | Manhole sizing, pipe structural design (RCP class, flexible deflection), structure flotation, roof drains and scuppers, trash racks, weirs and Parshall flumes, water quality flow splitter, slope-area peak discharge, preliminary detention storage, underground detention | |
 | Cost | Quantity takeoff and opinion of probable cost | Cost estimate and bid tabulation |
 | Productivity and deliverables | | Batch scenarios, inverse design, drainage report builder, what-changed diff, plan-review pre-checker, review comment tracker |
@@ -562,6 +562,7 @@ the pre-checker, the redesign diff and inverse design all re-run those saved inp
 | 16 Sanitary sewers | Sanitary sewer structural check at designed depths | `sanitary-deep-structural` | ★ Premium |
 | 16 Sanitary sewers | Sanitary sewer build-out projection and phasing | `sanitary-buildout` | ★ Premium |
 | 16 Sanitary sewers | Sanitary lift station and force main | `sanitary-lift-station` | Free |
+| 16 Sanitary sewers | Wet well flotation and emergency storage | `wet-well-buoyancy` | Free |
 | 16 Sanitary sewers | Force main surge and air valves | `force-main-surge` | Free |
 | 16 Sanitary sewers | Sewer casing and trenchless crossing | `sewer-casing` | Free |
 | 16 Sanitary sewers | Sanitary bypass pumping plan for tie-ins | `sanitary-bypass` | Free |
@@ -2234,6 +2235,29 @@ Ten States §49.4 asks that the force main withstand water hammer and that surge
 relief at high points. The IDCM sets no surge criterion for lift stations. The vapor cavity model overstates the
 pressure when columns rejoin, so treat the standard-valve result as an upper bound and confirm a design that separates
 with a full transient analysis (D-784).
+
+## Wet well flotation and emergency storage
+
+Free · `wet-well-buoyancy` · U.S. units
+
+Checks a lift station wet well for flotation and for how long it can hold sewage in a power failure. Input: the well's
+shape, size, wall, base, extension, top slab, hatches and fillet, its bottom, top and grade, the design groundwater and
+the 100-year flood; then the pump-on, alarm and overflow levels, the peak and average flows, the standby arrangement,
+the longest outage and the crew's response time, an emergency tank, and the incoming sewers and manholes.
+
+The tool reports:
+- the factor of safety against flotation of the empty well at the groundwater and at the flood, with the ballast
+  concrete or base extension that would reach the required factor (Ten States §42.24, §41.1)
+- the storage from the pump-on level to the overflow in the well, the sewers, the manholes and the tank, and how many
+  minutes it lasts at the peak and the average flow
+- the required time at the peak flow above the high alarm: 60 min with a permanent generator (the default), the
+  response time with portable equipment and the longest outage with none, never less than 60 min; and the time from
+  the high alarm to overflow
+- a stage-storage table and a chart of the level against time after the power fails
+
+The IDCM and Ten States set no storage time, so the default follows utility standards that require a generator at
+every station and still ask for 1 to 2 hours of peak-hour flow above the high alarm (Reno, Durham County, Washoe
+County); it can be changed (D-787).
 
 ## Sewer casing and trenchless crossing
 
