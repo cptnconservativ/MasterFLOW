@@ -43,7 +43,10 @@ at 0.375 in. has 21.25 in. Room (21.25 − 13.60)/2 = 3.83 in., less 0.75 in. = 
 - **D-740** The wall table is used as printed in §3.12.11. It gives 0.500 in. for 28 and 30 in. casings, where the
   water main table (§3.9.14) gives 0.469 in.; the sewer value is used and the difference is noted (I-CS-003). Sizes
   between rows take the next larger row. The table stops at 42 in.: larger casings use the 42 in. value as a floor and
-  are flagged (W-CS-004) for a structural design and the crossing owner (AREMA for railroads).
+  are flagged (W-CS-004) for a structural design and the crossing owner (AREMA for railroads). Checked 2026-11-30:
+  Charlotte Water's 2026 Design Manual §11A.12.D (Grade B steel, 35,000 psi yield, the `casing yield` default) and
+  §11A.12.E (at least 3 spacers per joint, which the chocks at each side of the joint and mid-length meet) agree;
+  its NCDOT thickness table is thinner than the IDCM table, which governs.
 - **D-741** Grade tolerance. The IDCM does not address it. Default bore accuracy 1 % of length, a commonly quoted
   figure for unguided auger boring; guided methods (pilot tube, guided auger boring) do much better and are entered
   as a smaller value. Minimum chock runner 0.75 in. Both are inputs.

@@ -160,7 +160,7 @@ it covers (`*` means every premium feature, present and future), an issue date a
 | Detention and quality | Detention routing, pond storage from a TIN, erosion and sediment control | Multi-stage outlet designer, water quality and LID sizing |
 | Channels and structures | Backwater profile, channel profile and lining, culverts (HDS-5), outlet protection (HEC-14), stilling basins, bridge scour | Natural channel profiles (HEC-RAS method) |
 | HEC/HDS manual tools | Riprap (HEC-11), linings (HEC-15), AOP culverts (HEC-26), scour countermeasures (HEC-23), bridge debris and forces (HEC-9, HDS-7), deck drainage (HEC-21), stream stability (HEC-20), sediment transport (HDS-6), flood risk (HEC-17), regional regression (HDS-2), pump stations (HEC-24), spillways and breach (TR-60), snowmelt, pond sediment, groundwater mounding, underdrains | |
-| Sanitary sewers | Lift station and force main (`sanitary-lift-station`), force main surge and air valves (`force-main-surge`), sewer casings and trenchless crossings (`sewer-casing`), inverted siphons (`inverted-siphon`), sulfide build-up and corrosion (`sewer-sulfide`), drop structures and vortex drop shafts (`sewer-drop-structures`), gravity vs lift station life-cycle cost (`sewer-life-cycle-cost`), bypass pumping for tie-ins (`sanitary-bypass`), acceptance tests: air, vacuum, mandrel, exfiltration (`sewer-acceptance-tests`), self-cleansing and flushing (`sewer-self-cleansing`) | |
+| Sanitary sewers | Lift station and force main (`sanitary-lift-station`), force main surge and air valves (`force-main-surge`), sewer casings and trenchless crossings (`sewer-casing`), inverted siphons (`inverted-siphon`), sulfide build-up and corrosion (`sewer-sulfide`), drop structures and vortex drop shafts (`sewer-drop-structures`), gravity vs lift station life-cycle cost (`sewer-life-cycle-cost`), bypass pumping for tie-ins (`sanitary-bypass`), grease and sand/oil interceptors (`interceptor-sizing`), water main and sewer separation and crossings (`water-sewer-separation`), low-pressure grinder pump sewers (`low-pressure-sewer`), acceptance tests: air, vacuum, mandrel, exfiltration (`sewer-acceptance-tests`), self-cleansing and flushing (`sewer-self-cleansing`) | |
 | Structures and storage | Manhole sizing, pipe structural design (RCP class, flexible deflection), structure flotation, roof drains and scuppers, trash racks, weirs and Parshall flumes, water quality flow splitter, slope-area peak discharge, preliminary detention storage, underground detention | |
 | Cost | Quantity takeoff and opinion of probable cost | Cost estimate and bid tabulation |
 | Productivity and deliverables | | Batch scenarios, inverse design, drainage report builder, what-changed diff, plan-review pre-checker, review comment tracker |
@@ -568,6 +568,9 @@ the pre-checker, the redesign diff and inverse design all re-run those saved inp
 | 16 Sanitary sewers | Gravity sewer vs lift station life-cycle cost | `sewer-life-cycle-cost` | Free |
 | 16 Sanitary sewers | Sanitary wet-weather flows and SWMM export | `sanitary-wet-weather` | ★ Premium |
 | 16 Sanitary sewers | Sewer sulfide build-up and corrosion | `sewer-sulfide` | Free |
+| 16 Sanitary sewers | Grease and sand/oil interceptors | `interceptor-sizing` | Free |
+| 16 Sanitary sewers | Water main and sewer separation and crossings | `water-sewer-separation` | Free |
+| 16 Sanitary sewers | Low-pressure grinder pump sewer | `low-pressure-sewer` | Free |
 | 16 Sanitary sewers | Sewer acceptance tests | `sewer-acceptance-tests` | Free |
 | 16 Sanitary sewers | Sewer self-cleansing and flushing | `sewer-self-cleansing` | Free |
 
@@ -1986,7 +1989,10 @@ peak flows back, ready for **LandXML…** export to Civil 3D.
   exception from the Public Works Director.
 - Checks: d/D, velocities, Ten States minimum slope, 10 ft/s, minimum size, larger pipe upstream, n < 0.013, manhole
   spacing (400 / 500 ft), cover, slopes over 20 %, manhole drops, crowns and drop manholes (2 ft and more; the City
-  allows them only with written permission and never inside the manhole).
+  allows them only with written permission and never inside the manhole), and full capacity of at least 4 × the
+  design average flow in laterals and sub-mains (15 in. and smaller) and 2.5 × in larger sewers (SD DANR §II.E.1).
+  Where the SD DANR criteria and the Ten States Standards differ, the more stringent value is used and cited (D-920,
+  D-921).
 - Manholes: depth, Rinker 48 in. round or precast tee for 24 in. and larger, eccentric cone at 5.5 ft and deeper.
 - Hydrogen sulfide (IDCM 3.12.14): Z at 1 % to 105 % of peak flow on the flattest slope, for every pipe up to 24 in.
 - A profile of the longest flow path with rims, invert, crown and the peak water surface.
@@ -2026,20 +2032,20 @@ Input: reaches (length, size, inverts, peak flow) and manhole drops (inverts, pe
 The tool reports:
 - the velocity at half depth and at peak, with the slope that meets the limit, the drop to take out, and how many
   structures it needs
-- anchors on slopes of 20 % or more (Ten States §33.45: 36, 24 or 16 ft centers)
+- anchors on slopes of 20 % or more (Ten States §33.46, SD DANR §II.F.3.d: 36, 24 or 16 ft centers)
 - each drop's type:
   - under 2 ft: fillet the invert
   - 2 ft or more: outside drop connection (Ten States §34.2; Rapid City needs written permission and never allows
     internal drops, §3.12.10)
-  - 15 ft or more, or an inlet over 10 ft/s: vortex drop shaft
+  - 12 ft or more, or an inlet over 10 ft/s: vortex drop shaft
 - for each vortex drop shaft:
   - the size from D = k·(Q²/g)^0.2 (Jain; Yu and Lee), at least the inlet pipe and 24 in.
   - the overload margin, the approach Froude number and the intake critical depth
   - the share of the inlet energy to dissipate
 - a baffle drop shaft alternative (Odgaard et al. 2013): diameter, baffle spacing and count, plunge check
 
-The intake shape, dissipation chamber and air vent are left to a model study or the supplier (D-778). The 15 ft vortex
-height is a default to confirm, because no criterion sets it (D-776).
+The intake shape, dissipation chamber and air vent are left to a model study or the supplier (D-778). The 12 ft vortex
+height is the tallest conventional outside drop in the WSSC standard details; no criterion sets it directly (D-776).
 
 ## Sanitary wet-weather flows and SWMM export ★ Premium
 
@@ -2052,8 +2058,9 @@ storm. Paste a sanitary-network input here instead to run it on its own.
 - Hourly patterns for residential, commercial, industrial and public loads: 24 multipliers each, midnight–1 AM
   first, or the names `residential`, `commercial` and `flat`. The defaults are typical curves, since the IDCM gives no
   pattern. Replace them with metered data where you have it.
-- RDII by three RTK triangles (`rtk short`, `rtk medium`, `rtk long` = R, T in hours, K). **The defaults are
-  placeholders**, and the tool warns until you enter your own values calibrated to flow monitoring.
+- RDII by three RTK triangles (`rtk short`, `rtk medium`, `rtk long` = R, T in hours, K). T and K default to
+  mid-range published calibrations; **R is a placeholder**, and the tool warns until you enter your own values
+  calibrated to flow monitoring.
 - The design storm: the Rapid City 24-hour depth for `return period` 2, 10 or 100, or a `storm depth`, as an NRCS Type
   II or uniform storm. It starts at `storm start` hours after midnight of day 1.
 - `[Sewersheds]` gives the RDII area at each manhole. By default this is the load areas.
@@ -2190,16 +2197,18 @@ The tool reports:
   force main
 - operating points for one to all pumps, the firm capacity with the largest pump out of service against the peak
   flow, and brake horsepower with the next motor size
-- the force main velocity (2 ft/s minimum)
-- the wet well volume against V = T·Q/4 and the cycle times
-- detention at the initial average flow: wet well 30 min (City of Fort Wayne SA8.07.1); force main under 35 min needs
+- the force main velocity (2 to 8 ft/s, Ten States §49.1) and C no higher than 120 (§49.61)
+- the wet well volume against V = T·Q/4 and the cycle times (10 min for pumps under 3,000 gpm, 20 min for larger,
+  and one pump running at least 5 min per cycle at the minimum flow; SD DANR §III.G.3)
+- detention at the initial average flow: wet well 30 min fill time (Ten States §42.62); force main under 35 min needs
   nothing, 35 to 90 min protect the discharge manhole, over 90 min active H2S control (Clean Water Services Ch. 9);
   wet well plus force main 180 min (New Braunfels Utilities). All adjustable.
 - Joukowsky surge against the pressure class
 - air valves at high points
 
-Ten States Standards Ch. 40 supplies the pump and force main limits. Neither it nor the IDCM sets detention times, so
-those come from the utility criteria named above (D-712).
+The Ten States Standards (2014) §42 and §49 and the SD DANR criteria Ch. III supply the pump and force main limits,
+the more stringent where they differ (D-922). Neither they nor the IDCM set force main detention times, so those come
+from the utility criteria named above (D-712).
 
 ## Force main surge and air valves
 
@@ -2315,6 +2324,68 @@ This is the MOP 60 sulfide analysis IDCM §3.12.14 asks for on sewers over 24 in
 sanitary sewer network tool, with the formula as printed. Drops, junctions and force main discharges release H2S
 locally; the tool flags them but does not model them (D-758).
 
+## Grease and sand/oil interceptors
+
+Free · `interceptor-sizing` · U.S. units
+
+Sizes the grease interceptor for a food service building and the sand/oil separator for a garage or vehicle wash,
+against the plumbing code the City has adopted (IDCM §3.15.6). Input: `code = SD` (default, the South Dakota State
+Plumbing Code, which adopts the UPC), `UPC` or `IPC`, the kitchen fixtures
+(count, trap size or DFU, and the sink compartment dimensions), meals per peak hour (or seats), hours of operation,
+dishwasher and disposer, the utility's minimum volume, and for the separator the drained area or wash flow.
+
+The tool reports:
+- the gravity grease interceptor volume by fixture units (UPC Table 1014.3.6) and by the meal method (meals × waste
+  flow × retention × storage factor), with the larger of those and the utility minimum governing
+- the hydromechanical alternative by fixture volume (PDI-G101: 75 % of the sink volume drained in 1 minute), its
+  rated flow and the grease capacity (2 lb per gpm)
+- the oil separator by drained area (6 ft³ for the first 100 ft² plus 1 ft³ per 100 ft², IPC §1003.4.2.2) or by wash
+  flow × detention, 2 ft deep below the outlet with an 18 in. water seal
+
+The IPC has no gravity interceptor table, so under `code = IPC` the meal method and the utility minimum size it. A
+food waste disposer draining to the interceptor is flagged (D-894).
+## Water main and sewer separation and crossings
+
+Free · `water-sewer-separation` · U.S. units
+
+Checks every water main against the sanitary sewers, force mains and storm sewers by Ten States Standards, which IDCM
+§3.9.12 and §3.12.13 adopt: 10 ft apart edge to edge, 18 in. outside to outside at crossings with the water main
+preferably above, and no water pipe touching a sewer manhole. The sewers come from the project's sanitary sewer
+design (with manhole coordinates from its network or a `[Manholes]` table) and from the project's pipe networks, such
+as Civil 3D LandXML imports, typed by name or under `[Networks]`; water mains and other lines can be entered under
+`[Lines]` as polylines with their elevations and finished grade.
+
+The tool reports:
+- every crossing: angle, water and sewer elevations, clearance, water main bury, and how far the joints of a full
+  length of water pipe centered on the crossing are from the sewer
+- each failure (clash, short crossing, water main below, side-by-side run, manhole too close) with its location,
+  shortfall and the fixes in the order to try them: raise or lower which pipe by how much, with the water main bury
+  checked against IDCM §3.9.10 and the sewer's re-graded slope; the Ten States separate-trench allowance for gravity
+  sewers; and, when nothing moves, the IDCM §3.12.13 low-strength concrete encasement length (10 ft each side
+  measured perpendicular to the water main) or water-main-grade sewer pipe
+- water and sewer service lines against IDCM §3.15.1 item 3 (separate trenches 10 ft apart; the rock-trench exception)
+- a plan chart of the lines and findings
+## Low-pressure grinder pump sewer
+
+Free · `low-pressure-sewer` · U.S. units
+
+Designs a branched pressure sewer fed by grinder pump units, by Rapid City IDCM §3.14.1, §3.15.7 and §3.15.8. Input:
+the reaches of the main (downstream reach, length, the main elevation at each end, the units connected and the pump
+elevation of the lowest one), the discharge elevation, the grinder pump curve, and the service line, pump down volume
+and storage of the units.
+
+The tool reports:
+- the design flow of each reach by the rational method Q = 0.5·N + 20 gpm or the probability (pumps at once) method
+- the main size that keeps 2.5 ft/s, the friction and minor losses, and the HGL from the discharge to every branch end
+- for the lowest unit on each reach: the maximum static head, the TDH and discharge pressure, the pump flow, the
+  service line velocity, and the lowest elevation the pump can be set at 50 psig (the numbers §3.14.1 asks to record
+  for each lot)
+- the pipe rating against the pressure at pump shutoff, and the detention time to the discharge
+- the cleanouts (500 ft maximum), flushing connections, air release valves at high points and isolation valves
+- a profile chart of the main and its HGL along the longest branch
+
+Checks: 1¼ in. minimum main, 50 psig, 8 gpm at 50 psig, service 3–10 ft/s, pump cycle 3 h at 100 gpcd, 50 gal net
+storage and a 500 gal overflow tank. SDDENR Ch. III §R, which the IDCM adopts, is not checked (D-880).
 ## Sewer acceptance tests
 
 Free · `sewer-acceptance-tests` · U.S. units

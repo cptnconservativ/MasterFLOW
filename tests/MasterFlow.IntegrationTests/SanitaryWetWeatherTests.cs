@@ -45,7 +45,7 @@ public class SanitaryWetWeatherTests
         Assert.Equal(4, sec["DWF"].Count);          // MH-1, MH-2, MH-4, MH-5 have loads
         Assert.Equal(4, sec["HYDROGRAPHS"].Count);  // gage line + three triangles
         Assert.False(sec.ContainsKey("INFLOWS"));   // no infiltration in the sample
-        Assert.Contains("RTK1  All  LONG  0.02  10  3", inp);
+        Assert.Contains("RTK1  All  LONG  0.02  6  4.5", inp);
         Assert.False(Tool.Run(Tool.SampleInput(Us), new DesignToolContext(UnitSystem.SI)).Succeeded);
     }
 
