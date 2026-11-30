@@ -37,8 +37,10 @@ public class SewerSulfideTests
         Assert.Equal(250 * Math.Pow(1.07, 5), SewerSulfideTool.Ebod(250, 25), 9);
         Assert.Equal(0.5, SewerSulfideTool.H2SFraction(7.0, 7.0), 12);
         Assert.Equal(1 / 1.1, SewerSulfideTool.H2SFraction(6.0, 7.0), 12);
-        Assert.Equal(6.98, SewerSulfideTool.PK1(25), 12);
-        Assert.InRange(SewerSulfideTool.PK1(10), 7.2, 7.27);   // tabulated 7.24
+        // EPA/625/1-85/018 Table 2-2, 1,200 µmhos/cm row: 7.18, 7.11, 7.04, 6.97, 6.90 at 10–30 °C.
+        Assert.Equal(7.04, SewerSulfideTool.PK1(20), 12);
+        Assert.Equal(7.18, SewerSulfideTool.PK1(10), 12);
+        Assert.Equal(6.90, SewerSulfideTool.PK1(30), 12);
     }
 
     [Fact]

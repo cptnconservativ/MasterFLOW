@@ -8,7 +8,7 @@ namespace MasterFlow.Application.Tools;
 /// lead-on levels, high points), duty and firm-capacity operating points for identical parallel pumps, force main
 /// velocity, wet well operating volume and pump cycling, detention times in the wet well and force main, brake
 /// horsepower, and Joukowsky surge against the pipe pressure class. The items Rapid City IDCM §3.13.3 asks the design
-/// report to contain, with Ten States Standards Ch. 40 limits.
+/// report to contain, with Ten States Standards (2014) §42 and §49 and SD DANR Recommended Design Criteria Ch. III limits.
 /// </summary>
 public sealed class SanitaryLiftStationTool : IDesignTool
 {
@@ -51,9 +51,9 @@ public sealed class SanitaryLiftStationTool : IDesignTool
         peak flow = 300             # gpm, design peak hour
         initial average flow = 60   # gpm, average dry-weather flow in the first year (longest detention); blank = average flow
         pumps = 2                   # identical pumps; firm capacity = all but one running
-        wet well diameter = 8       # ft inside (Rinker round), or give "wet well area" in ft²
+        wet well diameter = 10      # ft inside (Rinker round), or give "wet well area" in ft²
         wet well bottom = 3368.0
-        pump off = 3370.0
+        pump off = 3369.8
         lead on = 3372.5
         lag on = 3373.0
         high alarm = 3373.5
@@ -64,7 +64,7 @@ public sealed class SanitaryLiftStationTool : IDesignTool
         hazen C = 120               # PVC / lined DI design value; 100 for unlined iron
         minor K = 6.5               # sum of fitting and valve K on the force main velocity
         efficiency = 0.65           # wire-to-water pump efficiency at the duty point
-        min cycle time = 10         # minutes between starts of one pump (6 starts/h); use the pump maker's value
+        min cycle time = 10         # min between starts of one pump; SD DANR §III.G.3: 10 under 3,000 gpm (15 better), 20 above; or the pump maker's value
         wave speed = 1300           # ft/s for surge; PVC DR18 about 1,300, ductile iron about 4,000
         pressure class = 235        # psi of the force main pipe
 
@@ -106,7 +106,9 @@ public sealed class SanitaryLiftStationTool : IDesignTool
         double? lagOn = p.OptionalNumber("lag on"), alarm = p.OptionalNumber("high alarm"), inletInv = p.OptionalNumber("inlet invert"), bottom = p.OptionalNumber("wet well bottom");
         double? wwDia = p.OptionalNumber("wet well diameter"), wwArea = p.OptionalNumber("wet well area");
         double? len = Need("force main length", "the force main length"), dIn = Need("force main diameter", "the force main inside diameter");
-        double c = p.Number("hazen C", 120), k = p.Number("minor K", 0), eff = p.Number("efficiency", 0.65), tMin = p.Number("min cycle time", 10);
+        double c = p.Number("hazen C", 120), k = p.Number("minor K", 0), eff = p.Number("efficiency", 0.65);
+        double? tMinIn = p.OptionalNumber("min cycle time");
+        double minRun = p.Number("min run time", 5);
         double a = p.Number("wave speed", 1300), pClass = p.Number("pressure class", 0);
         double vMin = p.Number("min velocity", 2.0), vMax = p.Number("max velocity", 8.0);
         // Detention limits from published utility criteria (see docs/tools/sanitary-lift-station.md, D-712).
@@ -136,7 +138,7 @@ public sealed class SanitaryLiftStationTool : IDesignTool
 
         if (qAvg is <= 0 || qPeak is <= 0 || qPeak < qAvg) msgs.Add(CalcMessage.Error("E-LS-005", "Flows must be above zero with the peak at least the average."));
         if (pumps < 1) msgs.Add(CalcMessage.Error("E-LS-005", "pumps must be 1 or more."));
-        if (len is <= 0 || dIn is <= 0 || !(c > 0) || !(eff > 0 && eff <= 1) || !(tMin > 0) || !(a > 0) || k < 0)
+        if (len is <= 0 || dIn is <= 0 || !(c > 0) || !(eff > 0 && eff <= 1) || tMinIn is <= 0 || !(minRun >= 0) || !(a > 0) || k < 0)
             msgs.Add(CalcMessage.Error("E-LS-005", "Force main length, diameter, C, wave speed and cycle time must be above zero, efficiency 0–1, K zero or more."));
         if (off is { } o0 && leadOn is { } l0 && l0 <= o0) msgs.Add(CalcMessage.Error("E-LS-006", "The lead pump-on level must be above the pump-off level."));
         if (lagOn is { } lg && leadOn is { } l1 && lg < l1) msgs.Add(CalcMessage.Error("E-LS-006", "The lag pump-on level cannot be below the lead pump-on level."));
@@ -164,7 +166,9 @@ public sealed class SanitaryLiftStationTool : IDesignTool
         double bhp = q1Off * tdh1 / (3960 * eff);
         double motor = MotorHp.FirstOrDefault(m => m >= bhp - 1e-9, double.NaN);
 
-        // Wet well
+        // Wet well. SD DANR §III.G.3: T ≥ 20 min for large (3,000 gpm) pumps, 10 min for smaller ones (Ten States §42.62 leaves it to the manufacturer).
+        bool large = q1Off >= 3000;
+        double tMin = tMinIn ?? (large ? 20 : 10);
         double vol = area * (leadOn!.Value - off.Value) * 7.4805;   // gal between off and lead on
         double vReq = tMin * q1Off / 4;                                // V = T·Q/4 (worst case Qin = Q/2)
         double tWorst = 4 * vol / q1Off;
@@ -173,6 +177,7 @@ public sealed class SanitaryLiftStationTool : IDesignTool
         double wwDet = vol / qMin, wwDetAvg = vol / Qa;   // operating volume (off to lead on), as V = Qavg·Tdet
         double fmVol = pipeArea * L * 7.4805;
         double fmDet = fmVol / qMin;
+        double tRun = q1Off > qMin ? vol / (q1Off - qMin) : double.PositiveInfinity;   // one pump's run per cycle at the minimum flow
 
         // Surge: sudden stop of all running pumps (upper bound, Joukowsky).
         double vRun = V(Math.Max(qAll, q1Off));
@@ -187,23 +192,25 @@ public sealed class SanitaryLiftStationTool : IDesignTool
             $"Brake horsepower {bhp:F1} hp at {eff:P0} efficiency; next standard motor {(double.IsNaN(motor) ? "over 300" : motor.ToString("G4"))} hp. Surge on sudden stop ΔH = {dH:F0} ft, peak {pMax:F0} psi" + (pClass > 0 ? $" against class {pClass:G4} psi." : "."),
         };
 
-        if (qFirm < Qp - 1e-9) msgs.Add(CalcMessage.Warning("W-LS-001", $"Firm capacity {qFirm:F0} gpm is below the {Qp:F0} gpm peak flow (Ten States Standards Ch. 40: peak flow with the largest pump out of service)."));
-        if (V(q1Off) < vMin - 1e-9) msgs.Add(CalcMessage.Warning("W-LS-002", $"Force main velocity {V(q1Off):F2} ft/s with one pump is below {vMin:G3} ft/s (Ten States Ch. 40 force main cleansing velocity); use a smaller force main or larger pump."));
-        if (V(qAll) > vMax + 1e-9) msgs.Add(CalcMessage.Warning("W-LS-003", $"Force main velocity {V(qAll):F2} ft/s with all pumps exceeds {vMax:G3} ft/s (head loss and surge)."));
-        if (tWorst < tMin - 1e-9) msgs.Add(CalcMessage.Warning("W-LS-004", $"Shortest cycle {tWorst:F1} min is below {tMin:G3} min: raise the lead-on level by {(vReq - vol) / 7.4805 / area:F2} ft (needs {vReq:F0} gal, V = T·Q/4)."));
-        if (wwDet > wwDetMax) msgs.Add(CalcMessage.Warning("W-LS-005", $"Wet well detention {wwDet:F0} min at the initial average flow {qMin:F0} gpm exceeds {wwDetMax:G3} min (Fort Wayne SA8.07.1; 30 min at average flow is common practice): septic conditions and odor (IDCM §3.13.3 2d, 2e). Lower the lead-on level or use variable speed, keeping the minimum cycle time."));
+        if (qFirm < Qp - 1e-9) msgs.Add(CalcMessage.Warning("W-LS-001", $"Firm capacity {qFirm:F0} gpm is below the {Qp:F0} gpm peak flow (Ten States §42.31 and SD DANR §III: design peak hourly flow with any unit out of service)."));
+        if (V(q1Off) < vMin - 1e-9) msgs.Add(CalcMessage.Warning("W-LS-002", $"Force main velocity {V(q1Off):F2} ft/s with one pump is below {vMin:G3} ft/s (Ten States §49.1 at design pumping rates; SD DANR §III.Q.2); use a smaller force main or larger pump."));
+        if (V(qAll) > vMax + 1e-9) msgs.Add(CalcMessage.Warning("W-LS-003", $"Force main velocity {V(qAll):F2} ft/s with all pumps exceeds {vMax:G3} ft/s (Ten States §49.1, SD DANR §III.Q.2: head loss, surge and valve wear)."));
+        if (tWorst < tMin - 1e-9) msgs.Add(CalcMessage.Warning("W-LS-004", $"Shortest cycle {tWorst:F1} min is below {tMin:G3} min ({(tMinIn is null ? $"SD DANR §III.G.3 for {(large ? "pumps of 3,000 gpm and more" : "pumps under 3,000 gpm; 15 min is more desirable")}" : "as entered")}): raise the lead-on level by {(vReq - vol) / 7.4805 / area:F2} ft (needs {vReq:F0} gal, V = T·Q/4)."));
+        if (wwDet > wwDetMax) msgs.Add(CalcMessage.Warning("W-LS-005", $"Wet well detention {wwDet:F0} min at the initial average flow {qMin:F0} gpm exceeds {wwDetMax:G3} min (Ten States §42.62: fill time not over 30 min at the design average and initial flows; Fort Wayne SA8.07.1): septic conditions and odor (IDCM §3.13.3 2d, 2e). Lower the lead-on level or use variable speed, keeping the minimum cycle time."));
         if (fmDet > fmControl) msgs.Add(CalcMessage.Warning("W-LS-007", $"Force main detention {fmDet:F0} min at {qMin:F0} gpm exceeds {fmControl:G3} min: install active hydrogen sulfide control (Clean Water Services Ch. 9 §9.01.3.i; IDCM §3.13.3 2e)."));
         else if (fmDet > fmProtect) msgs.Add(CalcMessage.Warning("W-LS-007", $"Force main detention {fmDet:F0} min at {qMin:F0} gpm is between {fmProtect:G3} and {fmControl:G3} min: protect the discharge manhole and downstream sewer from H2S (lining or coating; Clean Water Services Ch. 9 §9.01.3.i)."));
         if (wwDet + fmDet > totalDetMax) msgs.Add(CalcMessage.Warning("W-LS-013", $"Wet well plus force main detention {wwDet + fmDet:F0} min exceeds {totalDetMax:G3} min (New Braunfels Utilities §3.06.1 odor practice)."));
+        if (!large && minRun > 0 && tRun < minRun - 1e-9) msgs.Add(CalcMessage.Warning("W-LS-014", $"At the initial average flow {qMin:F0} gpm one pump runs {tRun:F1} min per cycle, less than {minRun:G3} min (SD DANR §III.G.3: one pump should run at least 5 min of every 30 at the minimum flow). Raise the lead-on level, use a smaller or variable-speed pump, keeping the wet well detention limit."));
+        if (c > 120 + 1e-9) msgs.Add(CalcMessage.Warning("W-LS-015", $"Hazen-Williams C = {c:G3} is above 120, the most Ten States §49.61 allows for design (100 for unlined iron or steel); use a higher C only to check maximum power and cycle time (§49.62)."));
         if (q1Off <= 0) msgs.Add(CalcMessage.Warning("W-LS-008", $"One pump's shut-off head ({curve[0].H:F1} ft) does not exceed the static head {statMax:F1} ft: no flow."));
         if (pClass > 0 && pMax > pClass) msgs.Add(CalcMessage.Warning("W-LS-009", $"Static plus Joukowsky surge {pMax:F0} psi exceeds the {pClass:G4} psi pressure class; add surge relief, slow-closing check valves, or a heavier class (detailed transient analysis recommended)."));
-        if (D < 4 - 1e-9) msgs.Add(CalcMessage.Warning("W-LS-010", $"Force main {D:G3} in. is below the 4 in. minimum (Ten States Ch. 40) unless grinder pumps are used."));
+        if (D < 4 - 1e-9) msgs.Add(CalcMessage.Warning("W-LS-010", $"Force main {D:G3} in. is below the 4 in. minimum (Ten States §49.1, SD DANR §III.Q.1) unless grinder pumps are used."));
         if (alarm is { } al && inletInv is { } ii && al >= ii) msgs.Add(CalcMessage.Warning("W-LS-011", $"High alarm {al:F2} is at or above the inlet invert {ii:F2}; keep the operating range below the incoming sewer."));
         if (inletInv is { } ii2 && (lagOn ?? leadOn.Value) >= ii2) msgs.Add(CalcMessage.Warning("W-LS-011", $"The pump-on level is at or above the inlet invert {ii2:F2}; the incoming sewer would surcharge."));
         if (q1Off > curve[^1].Q * 0.999 || qAll / pumps > curve[^1].Q * 0.999) msgs.Add(CalcMessage.Warning("W-LS-012", "An operating point runs off the end of the pump curve; extend the curve or choose another pump."));
-        foreach (var h in highs) msgs.Add(CalcMessage.Info("I-LS-001", $"High point at station {h.Sta:F0} ({h.Elev:F2}): combination air release / vacuum valve (Ten States Ch. 40)."));
+        foreach (var h in highs) msgs.Add(CalcMessage.Info("I-LS-001", $"High point at station {h.Sta:F0} ({h.Elev:F2}): combination air release / vacuum valve (Ten States §49.2, SD DANR §III.Q.3; a blow-off at low points where grit can collect)."));
         msgs.Add(CalcMessage.Info("I-LS-002", "IDCM §3.13.3 design report items covered: pump number, capacity and horsepower; system head curve with force main size, length and C; detention times in the wet well and force main. NPSH (dry-pit pumps), odor control, standby power, O&M and economics are for the report."));
-        msgs.Add(CalcMessage.Info("I-LS-003", $"Limits: firm capacity with the largest pump out, 2 ft/s minimum force main velocity (Ten States Ch. 40), cycle V = T·Q/4; detention at the initial average flow: wet well ≤ {wwDetMax:G3} min (Fort Wayne SA8.07.1), force main < {fmProtect:G3} min needs no H2S measures, {fmProtect:G3}–{fmControl:G3} min protect the discharge, over {fmControl:G3} min active control (Clean Water Services §9.01.3.i), wet well + force main ≤ {totalDetMax:G3} min (New Braunfels §3.06.1). Change with max wet well detention, force main detention protect / control, max total detention."));
+        msgs.Add(CalcMessage.Info("I-LS-003", $"Limits: firm capacity with the largest pump out, 2 to 8 ft/s force main velocity (Ten States §49.1), cycle V = T·Q/4 with T ≥ {tMin:G3} min, one pump running ≥ {minRun:G3} min per cycle at the minimum flow (SD DANR §III.G.3), force main entering the receiving manhole no more than 1 ft above the flow line (Ten States §49.3; SD allows 2 ft); detention at the initial average flow: wet well ≤ {wwDetMax:G3} min (Ten States §42.62 fill time), force main < {fmProtect:G3} min needs no H2S measures, {fmProtect:G3}–{fmControl:G3} min protect the discharge, over {fmControl:G3} min active control (Clean Water Services §9.01.3.i), wet well + force main ≤ {totalDetMax:G3} min (New Braunfels §3.06.1). Change with max wet well detention, force main detention protect / control, max total detention."));
 
         // Tables
         var curveRows = new List<IReadOnlyList<object?>>();

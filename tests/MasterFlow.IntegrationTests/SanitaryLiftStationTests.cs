@@ -61,6 +61,19 @@ public class SanitaryLiftStationTests
         Assert.Contains(Run(Sample.Replace("initial average flow = 60", "initial average flow = 25")).Messages, m => m.Code == "W-LS-005");
         Assert.Contains(Run(Sample.Replace("pressure class = 235", "pressure class = 80")).Messages, m => m.Code == "W-LS-009");
         Assert.Contains(Run(Sample.Replace("2600\t3410", "2600\t3420")).Messages, m => m.Code == "W-LS-006");
+        // SD DANR §III.G.3: one pump runs 1,586 gal / (356 − 30) gpm = 4.9 min per cycle at 30 gpm, under 5 min.
+        Assert.Contains(Run(Sample.Replace("initial average flow = 60", "initial average flow = 30")).Messages, m => m.Code == "W-LS-014");
+        Assert.Contains(Run(Sample.Replace("hazen C = 120", "hazen C = 130")).Messages, m => m.Code == "W-LS-015");   // Ten States §49.61
+    }
+
+    [Fact]
+    public void MinCycleTime_DefaultsToSdDanr()
+    {
+        // No min cycle time given: 10 min for a pump under 3,000 gpm (SD DANR §III.G.3); 1,586 gal → 4·V/Q = 17.8 min passes, 588 gal (1 ft) gives 6.6 min.
+        string noT = Sample.Replace("min cycle time = 10", "");
+        Assert.DoesNotContain(Run(noT).Messages, m => m.Code == "W-LS-004");
+        var w = Assert.Single(Run(noT.Replace("lead on = 3372.5", "lead on = 3370.8")).Messages, m => m.Code == "W-LS-004");
+        Assert.Contains("below 10 min (SD DANR §III.G.3", w.Text);
     }
 
     [Theory]
@@ -91,6 +104,6 @@ public class SanitaryLiftStationTests
         Assert.Contains(Run("peak flow = 100").Messages, m => m.Code == "E-LS-002");
         Assert.Contains(Run(Sample.Replace("lead on = 3372.5", "lead on = 3369")).Messages, m => m.Code == "E-LS-006");
         Assert.Contains(Run(Sample.Replace("0\t95", "0\t50")).Messages, m => m.Code == "E-LS-003");
-        Assert.Contains(Run(Sample.Replace("wet well diameter = 8", "")).Messages, m => m.Code == "E-LS-007");
+        Assert.Contains(Run(Sample.Replace("wet well diameter = 10", "")).Messages, m => m.Code == "E-LS-007");
     }
 }
