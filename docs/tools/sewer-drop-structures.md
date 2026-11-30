@@ -26,7 +26,7 @@ Either table can be left out.
   Manning (the sanitary sewer tool's functions). A reach over the limit is regraded at the slope that gives the limit,
   but never below the Ten States minimum. The drop to take out, L·(S − S_allow), is split evenly into structures of at
   most `max drop per structure`. Each one is then classed and sized like an entered drop.
-- **Anchors** (Ten States §33.45) on slopes of 20 % or more: centers of at most 36 ft up to 35 %, 24 ft up to 50 %,
+- **Anchors** (Ten States §33.46; SD DANR §II.F.3.d) on slopes of 20 % or more: centers of at most 36 ft up to 35 %, 24 ft up to 50 %,
   and 16 ft at 50 % and over.
 - **Drop class.** Under 2 ft, fillet the invert with no drop pipe (Ten States §34.2). From 2 ft, an outside drop
   connection: the IDCM allows drop manholes only with written permission, and never internal drops (§3.12.10). At

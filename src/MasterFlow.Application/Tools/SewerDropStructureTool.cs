@@ -5,7 +5,7 @@ namespace MasterFlow.Application.Tools;
 
 /// <summary>
 /// Sewer drop structures: steep reaches over 10 ft/s at half depth (Rapid City IDCM §3.12.6 item 3) with the drop needed
-/// to bring them back to the limit and Ten States §33.45 anchors; each manhole drop classed as a filleted invert, an
+/// to bring them back to the limit and Ten States §33.46 anchors; each manhole drop classed as a filleted invert, an
 /// outside drop connection (Ten States §34.2, IDCM §3.12.10) or a vortex drop shaft; tangential vortex shafts sized by
 /// D = k·(Q²/g)^0.2 (Jain 1984; Yu and Lee 2009) with the approach Froude number and energy to dissipate, and the baffle
 /// drop alternative of Odgaard, Lyons and Craig (2013).
@@ -14,7 +14,7 @@ public sealed class SewerDropStructureTool : IDesignTool
 {
     public string Id => "sewer-drop-structures";
     public string Name => "Sewer drop structures and vortex drop shafts";
-    public string Description => "Drop structures for sanitary and combined sewers: reaches over 10 ft/s at half depth (IDCM §3.12.6) with the drop to take out and the anchors needed over 20 % (Ten States §33.45); each manhole drop classed as a filleted invert, an outside drop connection (Ten States §34.2; IDCM §3.12.10 written permission, never internal) or a vortex drop shaft; tangential vortex shafts sized by D = k·(Q²/g)^0.2 with overload margin, approach Froude number and energy to dissipate; baffle drop shaft alternative (Odgaard et al. 2013).";
+    public string Description => "Drop structures for sanitary and combined sewers: reaches over 10 ft/s at half depth (IDCM §3.12.6) with the drop to take out and the anchors needed over 20 % (Ten States §33.46); each manhole drop classed as a filleted invert, an outside drop connection (Ten States §34.2, SD DANR §II.G.3; IDCM §3.12.10 written permission, never internal) or a vortex drop shaft; tangential vortex shafts sized by D = k·(Q²/g)^0.2 with overload margin, approach Froude number and energy to dissipate; baffle drop shaft alternative (Odgaard et al. 2013).";
     public bool UsesNetwork => false;
 
     private const double G = 32.174, GpmPerCfs = 448.831;
@@ -49,7 +49,7 @@ public sealed class SewerDropStructureTool : IDesignTool
         return 0.5 * (lo + hi);
     }
 
-    /// <summary>Ten States §33.45 anchor spacing (ft) for a slope (ft/ft): 36 ft for 20–35 %, 24 ft for 35–50 %, 16 ft for 50 % and over; NaN below 20 %.</summary>
+    /// <summary>Ten States §33.46 (and SD DANR §II.F.3.d) anchor spacing (ft) for a slope (ft/ft): 36 ft for 20–35 %, 24 ft for 35–50 %, 16 ft for 50 % and over; NaN below 20 %.</summary>
     public static double AnchorSpacing(double s) => s < 0.20 ? double.NaN : s < 0.35 ? 36 : s < 0.50 ? 24 : 16;
 
     public string SampleInput(DesignToolContext context) => """
@@ -150,9 +150,9 @@ public sealed class SewerDropStructureTool : IDesignTool
             if (!double.IsNaN(anchors))
             {
                 status = (status == "OK" ? "" : status + "; ") + $"anchors at {anchors:F0} ft";
-                msgs.Add(CalcMessage.Warning("W-DS-004", $"{x.Name}: slope {s * 100:F1} % is 20 % or more; anchor the sewer with concrete anchors at no more than {anchors:F0} ft centers (Ten States §33.45; IDCM 3.12.6 item 3)."));
+                msgs.Add(CalcMessage.Warning("W-DS-004", $"{x.Name}: slope {s * 100:F1} % is 20 % or more; anchor the sewer with concrete anchors at no more than {anchors:F0} ft centers (Ten States §33.46; SD DANR §II.F.3.d; IDCM 3.12.6 item 3)."));
             }
-            else if (vHalf > vMax + 1e-9) msgs.Add(CalcMessage.Info("I-DS-001", $"{x.Name}: anchor the sewer as Ten States §33.45 requires while it runs over {vMax:G3} ft/s (IDCM 3.12.6 item 3)."));
+            else if (vHalf > vMax + 1e-9) msgs.Add(CalcMessage.Info("I-DS-001", $"{x.Name}: protect the sewer against scour and displacement as Ten States §33.45 requires while it runs over {vMax:G3} ft/s (IDCM 3.12.6 item 3)."));
             if (double.IsNaN(y)) msgs.Add(CalcMessage.Warning("W-DS-005", $"{x.Name}: the peak flow exceeds the pipe's open-channel capacity; it surcharges."));
             reachRows.Add([x.Name, R(x.L, 1), x.DIn, R(s * 100, 3), R(vHalf, 2), double.IsNaN(y) ? null : R(y / dFt, 3), double.IsNaN(y) ? null : R(vPeak, 2), R(sAllow * 100, 3), status]);
         }
@@ -218,7 +218,7 @@ public sealed class SewerDropStructureTool : IDesignTool
         var tables = new List<ToolTable>();
         if (reachRows.Count > 0)
             tables.Add(new("Reach velocities", ["Pipe", "Length (ft)", "D (in)", "Slope (%)", "V half = V full (ft/s)", "d/D peak", "V peak (ft/s)", $"Slope for {vMax:G3} ft/s (%)", "Status"], reachRows,
-                [$"Manning n = {n:G3}. IDCM 3.12.6 item 3: at most {vMax:G3} ft/s at half depth unless approved, with vortex energy-dissipating manholes; over 20 % or over 10 ft/s, anchors per Ten States §33.45 (36 ft centers to 35 %, 24 ft to 50 %, 16 ft above)."]));
+                [$"Manning n = {n:G3}. IDCM 3.12.6 item 3: at most {vMax:G3} ft/s at half depth unless approved, with vortex energy-dissipating manholes; over 20 % or over 10 ft/s, anchors per Ten States §33.46 and SD DANR §II.F.3.d (36 ft centers to 35 %, 24 ft to 50 %, 16 ft above)."]));
         if (regradeRows.Count > 0)
             tables.Add(new("Regrading steep reaches", ["Pipe", "Slope now (%)", "Regraded slope (%)", "Drop to take out (ft)", "Structures", "Drop each (ft)"], regradeRows,
                 [$"Regraded at the slope for {vMax:G3} ft/s at half depth (not below the Ten States minimum); at most {maxDrop:G3} ft per structure."]));

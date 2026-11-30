@@ -125,9 +125,13 @@ public class SanitarySewerTests
     {
         Assert.Equal(0.0040, SanitarySewerTool.TenStatesMinSlope(8), 9);
         Assert.Equal(0.0022, SanitarySewerTool.TenStatesMinSlope(12), 9);
-        // 48 in. is not in the table: slope for 2 ft/s full with n = 0.013.
+        Assert.Equal(0.0017, SanitarySewerTool.TenStatesMinSlope(14), 9);   // SD DANR §II.F.3.a
+        // 45 in. is in neither table: slope for 2 ft/s full with n = 0.013.
+        double s45 = SanitarySewerTool.TenStatesMinSlope(45);
+        Assert.Equal(2.0, SanitarySewerTool.QFull(3.75, 0.013, s45) / (Math.PI * 3.75 * 3.75 / 4), 6);
+        // 48 in. and larger: 3.0 ft/s full (Ten States §33.41, stricter than SD, which stops at 36 in.).
         double s48 = SanitarySewerTool.TenStatesMinSlope(48);
-        Assert.Equal(2.0, SanitarySewerTool.QFull(4, 0.013, s48) / (Math.PI * 4), 6);
+        Assert.Equal(3.0, SanitarySewerTool.QFull(4, 0.013, s48) / (Math.PI * 4), 6);
     }
 
     [Fact]
@@ -158,6 +162,19 @@ public class SanitarySewerTests
         Assert.Contains("W-SS-009", codes);   // cover at A: 106 − 100 − 1 = 5.0 OK, at B: 104 − 99.1 − 1 = 3.9
         Assert.Contains("W-SS-010", codes);   // zero drop at B
         Assert.DoesNotContain(r.Messages, m => m.Code == "W-SS-005");
+    }
+
+    [Fact]
+    public void SdDanrCapacity_FourTimesAverageInLaterals()
+    {
+        // 8 in. at 0.40 %: full capacity ≈ 343 gpm. A 120 gpm public average flow (PF 1.2) passes d/D but 343 < 4 × 120.
+        static string Net(double q) => Head + "[Manholes]\nName\tRim\nA\t110\nB\t108\n[Loads]\nManhole\tLand use\tFlow (gpm)\n"
+            + $"A\tPublic\t{q}\n[Pipes]\nName\tFrom\tTo\tLength (ft)\tDiameter (in)\tUp invert\tDown invert\nP1\tA\tB\t300\t8\t104.00\t102.80\n";
+        var w = Assert.Single(Run(Net(120)).Messages, m => m.Code == "W-SS-018");
+        Assert.Contains("§II.E.1.a", w.Text);
+        Assert.DoesNotContain(Run(Net(60)).Messages, m => m.Code == "W-SS-018");
+        // With laterals capped at 6 in., the 8 in. sewer is a large sewer: 2.5 × 120 = 300 < 343 passes.
+        Assert.DoesNotContain(Run("SD lateral max diameter = 6\n" + Net(120)).Messages, m => m.Code == "W-SS-018");
     }
 
     [Fact]
