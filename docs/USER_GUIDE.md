@@ -160,7 +160,7 @@ it covers (`*` means every premium feature, present and future), an issue date a
 | Detention and quality | Detention routing, pond storage from a TIN, erosion and sediment control | Multi-stage outlet designer, water quality and LID sizing |
 | Channels and structures | Backwater profile, channel profile and lining, culverts (HDS-5), outlet protection (HEC-14), stilling basins, bridge scour | Natural channel profiles (HEC-RAS method) |
 | HEC/HDS manual tools | Riprap (HEC-11), linings (HEC-15), AOP culverts (HEC-26), scour countermeasures (HEC-23), bridge debris and forces (HEC-9, HDS-7), deck drainage (HEC-21), stream stability (HEC-20), sediment transport (HDS-6), flood risk (HEC-17), regional regression (HDS-2), pump stations (HEC-24), spillways and breach (TR-60), snowmelt, pond sediment, groundwater mounding, underdrains | |
-| Sanitary sewers | Lift station and force main (`sanitary-lift-station`), sewer casings and trenchless crossings (`sewer-casing`), inverted siphons (`inverted-siphon`), sulfide build-up and corrosion (`sewer-sulfide`), drop structures and vortex drop shafts (`sewer-drop-structures`), gravity vs lift station life-cycle cost (`sewer-life-cycle-cost`), bypass pumping for tie-ins (`sanitary-bypass`), low-pressure grinder pump sewers (`low-pressure-sewer`), acceptance tests: air, vacuum, mandrel, exfiltration (`sewer-acceptance-tests`), self-cleansing and flushing (`sewer-self-cleansing`) | |
+| Sanitary sewers | Lift station and force main (`sanitary-lift-station`), sewer casings and trenchless crossings (`sewer-casing`), inverted siphons (`inverted-siphon`), sulfide build-up and corrosion (`sewer-sulfide`), drop structures and vortex drop shafts (`sewer-drop-structures`), gravity vs lift station life-cycle cost (`sewer-life-cycle-cost`), bypass pumping for tie-ins (`sanitary-bypass`), water main and sewer separation and crossings (`water-sewer-separation`), low-pressure grinder pump sewers (`low-pressure-sewer`), acceptance tests: air, vacuum, mandrel, exfiltration (`sewer-acceptance-tests`), self-cleansing and flushing (`sewer-self-cleansing`) | |
 | Structures and storage | Manhole sizing, pipe structural design (RCP class, flexible deflection), structure flotation, roof drains and scuppers, trash racks, weirs and Parshall flumes, water quality flow splitter, slope-area peak discharge, preliminary detention storage, underground detention | |
 | Cost | Quantity takeoff and opinion of probable cost | Cost estimate and bid tabulation |
 | Productivity and deliverables | | Batch scenarios, inverse design, drainage report builder, what-changed diff, plan-review pre-checker, review comment tracker |
@@ -567,6 +567,7 @@ the pre-checker, the redesign diff and inverse design all re-run those saved inp
 | 16 Sanitary sewers | Gravity sewer vs lift station life-cycle cost | `sewer-life-cycle-cost` | Free |
 | 16 Sanitary sewers | Sanitary wet-weather flows and SWMM export | `sanitary-wet-weather` | ★ Premium |
 | 16 Sanitary sewers | Sewer sulfide build-up and corrosion | `sewer-sulfide` | Free |
+| 16 Sanitary sewers | Water main and sewer separation and crossings | `water-sewer-separation` | Free |
 | 16 Sanitary sewers | Low-pressure grinder pump sewer | `low-pressure-sewer` | Free |
 | 16 Sanitary sewers | Sewer acceptance tests | `sewer-acceptance-tests` | Free |
 | 16 Sanitary sewers | Sewer self-cleansing and flushing | `sewer-self-cleansing` | Free |
@@ -2297,6 +2298,27 @@ This is the MOP 60 sulfide analysis IDCM §3.12.14 asks for on sewers over 24 in
 sanitary sewer network tool, with the formula as printed. Drops, junctions and force main discharges release H2S
 locally; the tool flags them but does not model them (D-758).
 
+## Water main and sewer separation and crossings
+
+Free · `water-sewer-separation` · U.S. units
+
+Checks every water main against the sanitary sewers, force mains and storm sewers by Ten States Standards, which IDCM
+§3.9.12 and §3.12.13 adopt: 10 ft apart edge to edge, 18 in. outside to outside at crossings with the water main
+preferably above, and no water pipe touching a sewer manhole. The sewers come from the project's sanitary sewer
+design (with manhole coordinates from its network or a `[Manholes]` table) and from the project's pipe networks, such
+as Civil 3D LandXML imports, typed by name or under `[Networks]`; water mains and other lines can be entered under
+`[Lines]` as polylines with their elevations and finished grade.
+
+The tool reports:
+- every crossing: angle, water and sewer elevations, clearance, water main bury, and how far the joints of a full
+  length of water pipe centered on the crossing are from the sewer
+- each failure (clash, short crossing, water main below, side-by-side run, manhole too close) with its location,
+  shortfall and the fixes in the order to try them: raise or lower which pipe by how much, with the water main bury
+  checked against IDCM §3.9.10 and the sewer's re-graded slope; the Ten States separate-trench allowance for gravity
+  sewers; and, when nothing moves, the IDCM §3.12.13 low-strength concrete encasement length (10 ft each side
+  measured perpendicular to the water main) or water-main-grade sewer pipe
+- water and sewer service lines against IDCM §3.15.1 item 3 (separate trenches 10 ft apart; the rock-trench exception)
+- a plan chart of the lines and findings
 ## Low-pressure grinder pump sewer
 
 Free · `low-pressure-sewer` · U.S. units
