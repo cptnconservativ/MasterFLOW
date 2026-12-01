@@ -539,39 +539,54 @@ public sealed partial class MainViewModel : ObservableObject
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { StatusMessage = $"Autosave failed: {ex.Message}"; return false; }
     }
 
-    /// <summary>At start-up: offers to restore an autosaved copy left by a crash or forced exit.</summary>
+    /// <summary>
+    /// At start-up, also after a project was opened by double-click: offers to restore each autosaved copy left by a
+    /// crash or forced exit. Nothing the user has not resolved is deleted: Discard deletes the copy, Keep for later
+    /// moves it to the recovered folder, Restore loads it (and this session's own recovery copy takes over from it).
+    /// </summary>
     public async Task<bool> CheckRecoveryAsync()
     {
-        if (Store?.FindRecovery() is not { } r) return false;
-        string when = r.SavedUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.CurrentCulture);
-        string what = r.OriginalPath is null ? "an unsaved project" : Path.GetFileName(r.OriginalPath);
-        var choice = Dialogs is null ? RecoveryChoice.Restore
-            : await Dialogs.AskRecoveryAsync($"MasterFlow found unsaved work in {what} from {when}, left by a MasterFlow window that closed unexpectedly. " +
-                                             "Restore opens it now. Keep for later saves it as a project file you can open any time. Discard deletes it.");
-        if (choice == RecoveryChoice.Discard) { Store.ClearRecovery(); StatusMessage = "Recovered work discarded."; return false; }
-        if (choice == RecoveryChoice.SetAside)
+        for (int guard = 0; guard < 20 && Store?.FindRecovery(excludeOwn: true) is { } r; guard++)
         {
-            try
+            string when = r.SavedUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.CurrentCulture);
+            string what = r.OriginalPath is null ? "an unsaved project" : Path.GetFileName(r.OriginalPath);
+            string open = FilePath is null ? "" : $" Restore replaces {Path.GetFileName(FilePath)}, which is open now" + (IsDirty ? " with unsaved changes" : "") + ".";
+            var choice = Dialogs is null ? RecoveryChoice.Restore
+                : await Dialogs.AskRecoveryAsync($"MasterFlow found unsaved work in {what} from {when}, left by a MasterFlow window that closed unexpectedly. " +
+                                                 "Restore opens it now. Keep for later saves it as a project file you can open any time. Discard deletes it." + open);
+            if (choice == RecoveryChoice.Discard) { Store.DiscardRecovery(r); StatusMessage = "Recovered work discarded."; continue; }
+            if (choice == RecoveryChoice.SetAside)
             {
-                var kept = Store.SetRecoveryAside();
-                StatusMessage = kept is null ? "No recovery copy to keep." : $"Unsaved work from {when} kept as {kept}. Use Open to load it.";
+                try
+                {
+                    var kept = Store.SetRecoveryAside(r);
+                    StatusMessage = kept is null ? "No recovery copy to keep." : $"Unsaved work from {when} kept as {kept}. Use Open to load it.";
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    StatusMessage = $"The recovery copy was left in place ({ex.Message}); MasterFlow will offer it again next time.";
+                    return false;
+                }
+                continue;
             }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { StatusMessage = $"The recovery copy was left in place ({ex.Message}); MasterFlow will offer it again next time."; }
-            return false;
-        }
-        try
-        {
-            LoadProject(Store.LoadRecovery(), r.OriginalPath);
+            Project restored;
+            try { restored = Store.LoadRecovery(r); }
+            catch (Exception ex) when (ex is ProjectFileException or IOException or UnauthorizedAccessException)
+            {
+                // Never delete a copy that could not be read: keep it aside where it can be inspected.
+                string? kept = null;
+                try { kept = Store.SetRecoveryAside(r); } catch (Exception inner) when (inner is IOException or UnauthorizedAccessException) { }
+                StatusMessage = $"The recovery copy could not be read: {ex.Message}" + (kept is null ? "" : $" It was kept as {kept}.");
+                return false;
+            }
+            LoadProject(restored, r.OriginalPath);
             IsDirty = true;
+            // This session's own copy takes over before the restored one is removed, so a crash now loses nothing.
+            if (Autosave()) Store.DiscardRecovery(r);
             StatusMessage = $"Restored unsaved work from {when}. Save to keep it.";
             return true;
         }
-        catch (ProjectFileException ex)
-        {
-            StatusMessage = $"The recovery copy could not be read: {ex.Message}";
-            Store.ClearRecovery();
-            return false;
-        }
+        return false;
     }
 
     /// <summary>Called when the window is closing. Returns false to keep the window open.</summary>
@@ -590,7 +605,7 @@ public sealed partial class MainViewModel : ObservableObject
             StatusMessage = $"Opened {path}";
             Remember(path);
         }
-        catch (ProjectFileException ex)
+        catch (Exception ex) when (ex is ProjectFileException or IOException or UnauthorizedAccessException)
         {
             StatusMessage = $"Could not open the project: {ex.Message}";
         }

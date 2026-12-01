@@ -33,14 +33,12 @@ public partial class App : Avalonia.Application
             };
             desktop.Exit += (_, _) => vm.Log?.Info("MasterFlow closed.");
             var window = new MainWindow { DataContext = vm };
-            bool opened = false;
             if (desktop.Args is { Length: > 0 } args && File.Exists(args[0]))
-            {
                 vm.LoadFrom(args[0]);
-                opened = true;
-            }
             desktop.MainWindow = window;
-            if (!opened) window.Opened += async (_, _) => await vm.CheckRecoveryAsync();
+            // Ask about work left by a crash even when this launch opened a project (double-click): that copy belongs to
+            // another project and stays until the user restores, keeps or discards it.
+            window.Opened += async (_, _) => await vm.CheckRecoveryAsync();
 
             // Later launches (double-clicking a project, the Start menu) come here instead of opening a second window.
             Program.Instance?.Listen(message => Avalonia.Threading.Dispatcher.UIThread.Post(async () =>

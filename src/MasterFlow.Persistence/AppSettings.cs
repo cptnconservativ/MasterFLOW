@@ -60,8 +60,17 @@ public sealed class UserDataStore(string directory)
     public string Directory { get; } = directory;
     private string SettingsPath => Path.Combine(Directory, "settings.json");
     public string LogDirectory => Path.Combine(Directory, "logs");
-    private string RecoveryPath => Path.Combine(Directory, "recovery" + ProjectFile.Extension);
-    private string RecoveryInfoPath => Path.Combine(Directory, "recovery.json");
+    /// <summary>
+    /// This session's recovery copy. Every MasterFlow session autosaves to its own file (recovery-&lt;id&gt;.mfproj with a
+    /// .json beside it), so opening, saving, autosaving or closing one project never overwrites or deletes a copy that
+    /// another session left behind; that copy stays until the user restores, keeps or discards it. Copies from 0.13 and
+    /// earlier (recovery.mfproj / recovery.json) are still found.
+    /// </summary>
+    public string RecoveryFile => Path.Combine(Directory, $"recovery-{_session}{ProjectFile.Extension}");
+    private readonly string _session = Guid.NewGuid().ToString("N")[..12];
+    private string RecoveryPath => RecoveryFile;
+    private string RecoveryInfoPath => InfoPathFor(RecoveryFile);
+    private static string InfoPathFor(string recoveryFile) => Path.ChangeExtension(recoveryFile, ".json");
 
     public AppSettings LoadSettings()
     {
@@ -79,34 +88,45 @@ public sealed class UserDataStore(string directory)
     /// <param name="OwnerStartUtc">That process's start time, so a reused process id is not mistaken for it.</param>
     public sealed record Recovery(string? OriginalPath, DateTimeOffset SavedUtc, string RecoveryFile, int? OwnerProcessId = null, DateTimeOffset? OwnerStartUtc = null);
 
-    /// <summary>Writes the recovery copy. Returns false (and writes nothing) when another open MasterFlow owns the current copy.</summary>
+    /// <summary>Writes this session's recovery copy (never another session's). Returns true when written.</summary>
     public bool WriteRecovery(Domain.Project project, string? originalPath, string appVersion)
     {
-        try
-        {
-            if (File.Exists(RecoveryInfoPath) && JsonSerializer.Deserialize<Recovery>(File.ReadAllText(RecoveryInfoPath), Json) is { } r && IsOwnedByAnotherLiveProcess(r))
-                return false;
-        }
-        catch (JsonException) { }
         WriteAtomic(RecoveryPath, ProjectFile.Serialize(project, appVersion));
         WriteAtomic(RecoveryInfoPath, JsonSerializer.Serialize(new Recovery(originalPath, DateTimeOffset.UtcNow, RecoveryPath, Environment.ProcessId, CurrentProcessStartUtc()), Json));
         return true;
     }
 
     /// <summary>
-    /// The recovery copy left by a MasterFlow that is no longer running, or null. A copy written by another
-    /// MasterFlow window that is still open is that window's live autosave, not crash debris, so it is never offered.
+    /// The most recent recovery copy left by a MasterFlow session that is no longer running, or null. A copy written by
+    /// another MasterFlow window that is still open is that window's live autosave, not crash debris, so it is never
+    /// offered. <paramref name="excludeOwn"/> leaves out this session's own copy (the start-up prompt uses it).
     /// </summary>
-    public Recovery? FindRecovery()
+    public Recovery? FindRecovery(bool excludeOwn = false) => FindRecoveries(excludeOwn).FirstOrDefault();
+
+    /// <summary>Every recovery copy not owned by another running MasterFlow, newest first.</summary>
+    public IReadOnlyList<Recovery> FindRecoveries(bool excludeOwn = false)
     {
-        try
+        var list = new List<Recovery>();
+        IEnumerable<string> files;
+        try { files = System.IO.Directory.Exists(Directory) ? System.IO.Directory.GetFiles(Directory, "recovery*" + ProjectFile.Extension) : []; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return list; }
+        foreach (var file in files)
         {
-            if (!File.Exists(RecoveryPath) || !File.Exists(RecoveryInfoPath)) return null;
-            var r = JsonSerializer.Deserialize<Recovery>(File.ReadAllText(RecoveryInfoPath), Json);
-            return r is not null && IsOwnedByAnotherLiveProcess(r) ? null : r;
+            if (excludeOwn && PathsEqual(file, RecoveryPath)) continue;
+            try
+            {
+                string info = InfoPathFor(file);
+                if (!File.Exists(info)) continue;
+                var r = JsonSerializer.Deserialize<Recovery>(File.ReadAllText(info), Json);
+                if (r is null || IsOwnedByAnotherLiveProcess(r)) continue;
+                list.Add(r with { RecoveryFile = file });
+            }
+            catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException) { }
         }
-        catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException) { return null; }
+        return list.OrderByDescending(r => r.SavedUtc).ToList();
     }
+
+    private static bool PathsEqual(string a, string b) => string.Equals(Path.GetFullPath(a), Path.GetFullPath(b), OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
 
     /// <summary>True when the copy was written by a different MasterFlow process that is still running.</summary>
     public static bool IsOwnedByAnotherLiveProcess(Recovery r)
@@ -132,25 +152,36 @@ public sealed class UserDataStore(string directory)
     public string RecoveredDirectory => Path.Combine(Directory, "recovered");
 
     /// <summary>
-    /// Moves the recovery copy to <see cref="RecoveredDirectory"/> under a dated name, so it is kept but no
-    /// longer offered at start-up or overwritten by the next autosave. Returns the new path, or null.
+    /// Moves a recovery copy (<paramref name="which"/>, or the one <see cref="FindRecovery"/> offers) to
+    /// <see cref="RecoveredDirectory"/> under a dated name, so it is kept but no longer offered at start-up or
+    /// overwritten by an autosave. Returns the new path, or null.
     /// </summary>
-    public string? SetRecoveryAside()
+    public string? SetRecoveryAside(Recovery? which = null)
     {
-        if (!File.Exists(RecoveryPath)) return null;
-        var info = FindRecovery();
-        string stamp = (info?.SavedUtc ?? DateTimeOffset.UtcNow).ToLocalTime().ToString("yyyyMMdd-HHmmss", System.Globalization.CultureInfo.InvariantCulture);
-        string name = info?.OriginalPath is { } o ? Path.GetFileNameWithoutExtension(o) : "unsaved project";
+        var info = which ?? FindRecovery();
+        if (info is null || !File.Exists(info.RecoveryFile)) return null;
+        string stamp = info.SavedUtc.ToLocalTime().ToString("yyyyMMdd-HHmmss", System.Globalization.CultureInfo.InvariantCulture);
+        string name = info.OriginalPath is { } o ? Path.GetFileNameWithoutExtension(o) : "unsaved project";
         System.IO.Directory.CreateDirectory(RecoveredDirectory);
         string target = Path.Combine(RecoveredDirectory, $"{name} (recovered {stamp}){ProjectFile.Extension}");
         for (int i = 2; File.Exists(target); i++)
             target = Path.Combine(RecoveredDirectory, $"{name} (recovered {stamp}) {i}{ProjectFile.Extension}");
-        File.Move(RecoveryPath, target);
-        try { File.Delete(RecoveryInfoPath); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+        File.Move(info.RecoveryFile, target);
+        try { File.Delete(InfoPathFor(info.RecoveryFile)); } catch (IOException) { } catch (UnauthorizedAccessException) { }
         return target;
     }
 
-    public Domain.Project LoadRecovery() => ProjectFile.Load(RecoveryPath);
+    /// <summary>Reads a recovery copy (<paramref name="which"/>, or the one <see cref="FindRecovery"/> offers).</summary>
+    public Domain.Project LoadRecovery(Recovery? which = null) =>
+        ProjectFile.Load((which ?? FindRecovery())?.RecoveryFile ?? throw new ProjectFileException("There is no recovery copy."));
+
+    /// <summary>Deletes a recovery copy the user chose to discard (or one already restored into this session).</summary>
+    public void DiscardRecovery(Recovery which)
+    {
+        if (!PathsEqual(which.RecoveryFile, RecoveryPath) && IsOwnedByAnotherLiveProcess(which)) return;
+        foreach (var p in new[] { which.RecoveryFile, InfoPathFor(which.RecoveryFile) })
+            try { if (File.Exists(p)) File.Delete(p); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+    }
 
     private string TemplatesPath => Path.Combine(Directory, "templates" + ProjectFile.Extension);
 
@@ -167,15 +198,12 @@ public sealed class UserDataStore(string directory)
         ProjectFile.Save(new Domain.Project { Info = new Domain.ProjectInfo { Name = "MasterFlow user templates" }, Calculations = templates }, TemplatesPath, appVersion);
     }
 
-    /// <summary>Deletes this process's recovery copy. A copy that belongs to another open MasterFlow is left alone.</summary>
+    /// <summary>
+    /// Deletes this session's recovery copy (after a save or a normal close). Copies left by other sessions, crashed or
+    /// still open, are left alone: only the user's Restore, Keep for later or Discard resolves those.
+    /// </summary>
     public void ClearRecovery()
     {
-        try
-        {
-            if (File.Exists(RecoveryInfoPath) && JsonSerializer.Deserialize<Recovery>(File.ReadAllText(RecoveryInfoPath), Json) is { } r && IsOwnedByAnotherLiveProcess(r))
-                return;
-        }
-        catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException) { }
         foreach (var p in new[] { RecoveryPath, RecoveryInfoPath })
             try { if (File.Exists(p)) File.Delete(p); } catch (IOException) { } catch (UnauthorizedAccessException) { }
     }

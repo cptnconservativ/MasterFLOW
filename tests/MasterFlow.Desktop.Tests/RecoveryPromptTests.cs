@@ -37,7 +37,7 @@ public class RecoveryPromptTests
         try
         {
             var vm = MainViewModel.CreateWithSample();
-            vm.Store = store;
+            vm.Store = new UserDataStore(dir);   // the next session (its own store, as a new process has)
             var dialogs = new FakeDialogs(RecoveryChoice.SetAside);
             vm.Dialogs = dialogs;
             Assert.False(await vm.CheckRecoveryAsync());
@@ -57,7 +57,7 @@ public class RecoveryPromptTests
         try
         {
             var vm = MainViewModel.CreateWithSample();
-            vm.Store = store;
+            vm.Store = new UserDataStore(dir);   // the next session
             vm.Dialogs = new FakeDialogs(RecoveryChoice.Discard);
             Assert.False(await vm.CheckRecoveryAsync());
             Assert.Null(store.FindRecovery());
@@ -73,7 +73,7 @@ public class RecoveryPromptTests
         try
         {
             var vm = MainViewModel.CreateWithSample();
-            vm.Store = store;
+            vm.Store = new UserDataStore(dir);   // the next session
             vm.Dialogs = new FakeDialogs(RecoveryChoice.Restore);
             Assert.True(await vm.CheckRecoveryAsync());
             Assert.Contains(vm.Calculations, c => c.Title == "Bring me back");
