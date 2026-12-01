@@ -239,9 +239,43 @@ public sealed partial class DesignToolsViewModel : ObservableObject
     /// <summary>True while the input is the tool's worked example, unchanged: the window shows a banner and a run is marked in its report.</summary>
     public bool IsSampleInput => SelectedTool is not null && SampleInputCheck.IsSample(InputText, SampleText());
 
+    // ---- Parameters: every input the tool knows (from its sample), with the value this input gives it ----
+
+    /// <summary>One row of the Parameters list.</summary>
+    public sealed record ParameterRow(string Name, string SampleValue, string YourValue, string Note, bool IsSet, bool IsTable);
+
+    private string ReferenceSample() => SampleText();
+
+    /// <summary>The tool's inputs: name, the sample's value, the value in the current input (blank = default), and the sample's note (units, source).</summary>
+    public IReadOnlyList<ParameterRow> Parameters
+    {
+        get
+        {
+            if (SelectedTool is null) return [];
+            var mine = ToolInput.Parse(InputText);
+            return ParameterReference.FromSample(ReferenceSample()).Select(p => p.IsTable
+                ? new ParameterRow(p.Display, "", mine.HasSection(p.Section) ? $"{mine.Rows(p.Section).Count} row(s)" : "", p.Note, mine.HasSection(p.Section), true)
+                : new ParameterRow(p.Display, p.SampleValue, mine.Text(p.FullKey) ?? "", p.Note, mine.Has(p.FullKey), false)).ToList();
+        }
+    }
+
+    /// <summary>Tab title, e.g. "Parameters (3 not set)".</summary>
+    public string ParametersHeader => Parameters.Count(p => !p.IsSet && !p.IsTable) is var n and > 0 ? $"Parameters ({n} not set)" : "Parameters";
+
+    /// <summary>Adds every key the input leaves out, commented out with the sample's value and note, so all options are visible.</summary>
+    [RelayCommand]
+    private void AddMissingParameters()
+    {
+        if (SelectedTool is null) return;
+        int n = ParameterReference.Missing(InputText, ReferenceSample()).Count;
+        InputText = ParameterReference.AddMissingAsComments(InputText, ReferenceSample());
+        _main.StatusMessage = n == 0 ? "The input already sets every key the sample uses." : $"Added {n} key(s) as comments. Remove the leading # and set a value to use one; until then the tool's default applies.";
+    }
+
     partial void OnInputTextChanged(string value)
     {
         OnPropertyChanged(nameof(IsSampleInput));
+        OnPropertyChanged(nameof(Parameters)); OnPropertyChanged(nameof(ParametersHeader));
         if (_switching || SelectedTool is null) return;
         _inputs[SelectedTool.Id] = value;
         if (Result is not null) IsStale = true;

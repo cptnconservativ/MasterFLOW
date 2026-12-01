@@ -472,6 +472,10 @@ whole run is one undo. Structure results (HGL, EGL, loss, rim − HGL, check) ar
    their header, so their order is free. The sample comments state the lengths, flows and units. A key or `[Section]`
    heading the tool did not use is reported as a warning (W-TL-010, W-TL-011) with the closest name it knows, so a
    misspelled key such as `slop = 0.02` cannot quietly fall back to the default.
+   The **Parameters** tab beside **Input** lists every key the tool reads (from its worked example) with the
+   sample's value, your value (blank means the tool's default applies) and the sample's note on units and source;
+   its title counts the keys your input does not set. **Add missing keys as comments** writes those keys into the
+   input with a leading `#`, so you can see every option without any example value running.
 5. **▶ Run** (F5 or Ctrl+Enter). The result appears on the **Tables** tab as grids: numbers right-aligned, status
    words in bold, rows with FAILS (or EXCEEDS, TOO SMALL …) painted red and rows marked CHECK, LOW or HIGH amber; the
    tab title counts the failing rows. The **Text** tab keeps the aligned-text view. Every error, warning and
