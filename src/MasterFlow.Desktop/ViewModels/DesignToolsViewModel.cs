@@ -139,6 +139,7 @@ public sealed partial class DesignToolsViewModel : ObservableObject
     partial void OnSelectedToolChanged(IDesignTool? oldValue, IDesignTool? newValue)
     {
         if (oldValue is not null) _inputs[oldValue.Id] = InputText;
+        _sampleText = null;
         _switching = true;
         InputText = newValue is null ? "" : _inputs.TryGetValue(newValue.Id, out var t) ? t : newValue.SampleInput(Context());
         _switching = false;
@@ -152,8 +153,16 @@ public sealed partial class DesignToolsViewModel : ObservableObject
         if (SelectedListItem?.Tool != newValue) SelectedListItem = ToolList.FirstOrDefault(i => i.Tool is not null && ReferenceEquals(i.Tool, newValue));
     }
 
+    // The selected tool's sample, made once per selection (a sample can read the network, so it is not rebuilt per keystroke).
+    private string? _sampleText;
+    private string SampleText() => _sampleText ??= SelectedTool?.SampleInput(Context()) ?? "";
+
+    /// <summary>True while the input is the tool's worked example, unchanged: the window shows a banner and a run is marked in its report.</summary>
+    public bool IsSampleInput => SelectedTool is not null && SampleInputCheck.IsSample(InputText, SampleText());
+
     partial void OnInputTextChanged(string value)
     {
+        OnPropertyChanged(nameof(IsSampleInput));
         if (_switching || SelectedTool is null) return;
         _inputs[SelectedTool.Id] = value;
         if (Result is not null) IsStale = true;
@@ -169,6 +178,7 @@ public sealed partial class DesignToolsViewModel : ObservableObject
         if (!string.IsNullOrWhiteSpace(InputText) && InputText.Trim() != sample.Trim() && _main.Dialogs is { } d
             && !await d.ConfirmDiscardAsync($"Replace your {SelectedTool.Name} input with the worked example? Your edits will be lost."))
             return;
+        _sampleText = sample;
         InputText = sample;
     }
 
@@ -179,6 +189,7 @@ public sealed partial class DesignToolsViewModel : ObservableObject
         ToolResult r;
         try { r = PremiumFeatures.Run(SelectedTool, InputText, Context(), _main.License); }
         catch (Exception ex) { r = ToolResult.Failed(SelectedTool.Name, Hydraulics.CalcMessage.Error("E-TL-999", "The tool stopped with an internal error: " + ex.Message)); }
+        r = SampleInputCheck.Mark(r, InputText, SampleText());
         Result = r;
         IsStale = false;
         ResultText = DesignTools.ToText(r);
