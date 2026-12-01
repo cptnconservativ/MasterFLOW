@@ -28,7 +28,8 @@
           </ComboBox>
         </StackPanel>
         <StackPanel Orientation="Horizontal" Spacing="4">
-          <Button Content="▶ Run" Command="{Binding Tools.RunCommand}" FontWeight="SemiBold" Classes="accent" ToolTip.Tip="Run the tool (F5 or Ctrl+Enter)"/>
+          <Button Content="▶ Run" Command="{Binding Tools.RunInBackgroundCommand}" FontWeight="SemiBold" Classes="accent" ToolTip.Tip="Run the tool (F5 or Ctrl+Enter). Long runs work in the background; the window stays usable."/>
+          <ProgressBar IsIndeterminate="True" Width="80" VerticalAlignment="Center" IsVisible="{Binding Tools.IsRunning}" AutomationProperties.Name="Tool running"/>
           <Button Content="Sample" Command="{Binding Tools.LoadSampleCommand}" ToolTip.Tip="Replace the input with a worked example (uses the selected network's structure names where it can)"/>
           <Button Content="Apply to network" Command="{Binding Tools.ApplyToNetworkCommand}" IsEnabled="{Binding Tools.CanApply}" ToolTip.Tip="Write the tool's result into the selected storm network and re-solve it"/>
           <Rectangle Width="1" Fill="{DynamicResource MfRule}" Margin="8,2"/>
