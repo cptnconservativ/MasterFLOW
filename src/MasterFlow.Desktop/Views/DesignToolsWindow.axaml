@@ -45,7 +45,8 @@
         <StackPanel>
           <SelectableTextBlock Text="{Binding StatusMessage}" TextWrapping="Wrap"/>
           <ItemsControl ItemsSource="{Binding Tools.Messages}">
-            <ItemsControl.ItemTemplate><DataTemplate x:DataType="x:String"><SelectableTextBlock Text="{Binding}" TextWrapping="Wrap" FontSize="12"/></DataTemplate></ItemsControl.ItemTemplate>
+            <ItemsControl.ItemTemplate><DataTemplate x:DataType="x:String"><TextBlock Text="{Binding}" TextWrapping="Wrap" FontSize="12" Cursor="Hand" Tapped="OnMessageTapped"
+                                                                             ToolTip.Tip="Click to select the input line this message is about"/></DataTemplate></ItemsControl.ItemTemplate>
           </ItemsControl>
         </StackPanel>
       </ScrollViewer>
@@ -101,7 +102,7 @@
           <DockPanel Grid.Column="0">
             <TextBlock DockPanel.Dock="Top" Text="INPUT" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource MfAccent}"/>
             <TextBlock DockPanel.Dock="Top" Text="key = value lines; tables under [Section] headings, tab- or comma-separated; # starts a comment" FontSize="11" Opacity="0.65" TextWrapping="Wrap" Margin="0,0,0,4"/>
-            <TextBox AutomationProperties.Name="Tool input" Text="{Binding Tools.InputText}" AcceptsReturn="True" AcceptsTab="True" TextWrapping="NoWrap"
+            <TextBox x:Name="InputBox" AutomationProperties.Name="Tool input" Text="{Binding Tools.InputText}" AcceptsReturn="True" AcceptsTab="True" TextWrapping="NoWrap"
                      FontFamily="Consolas,Menlo,monospace" FontSize="12"/>
           </DockPanel>
           <GridSplitter Grid.Column="1" ResizeDirection="Columns"/>

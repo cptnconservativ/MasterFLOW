@@ -465,7 +465,8 @@ whole run is one undo. Structure results (HGL, EGL, loss, rim − HGL, check) ar
    comma-separated, the first line of a table is its header, and `#` starts a comment. Columns are usually found by
    their header, so their order is free. The sample comments state the lengths, flows and units.
 5. **▶ Run** (F5 or Ctrl+Enter). The result appears as aligned text, and every error, warning and assumption is
-   listed under Messages. A part that cannot be computed is reported, never estimated. If you change the input after
+   listed under Messages. Click a message to select the input line it is about (the value it quotes, the key it
+   names or the table row it starts with). A part that cannot be computed is reported, never estimated. If you change the input after
    a run, an amber banner warns that the result on screen no longer matches it until you run again.
 6. **Use the result:**
    - **Open report** shows the full report, with its charts and figures, in your browser without asking for a file
