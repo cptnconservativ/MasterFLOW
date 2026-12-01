@@ -21,14 +21,14 @@ public sealed class SanitaryServiceAreaTool : IDesignTool
     public string Description => "Turns zoning or future land use by basin into dwelling units, population, equivalent dwelling units (EDUs) and Rapid City IDCM §3.12.2 average and peak sanitary flows, today and year by year to build-out, and writes the loads for the sanitary sewer network design and the build-out phasing tool, which read them from the project.";
     public bool UsesNetwork => false;
 
-    /// <summary>Default zoning densities: LDR 5 and MDR 25 DU/ac are confirmed project defaults; the other districts are typical values, not the zoning ordinance.</summary>
+    /// <summary>Default zoning densities: LDR 5, MDR 25, HDR 40 and PF 1/3 (3-acre lots) DU/ac are confirmed project defaults; the other districts are typical values, not the zoning ordinance.</summary>
     public const string DefaultZoning = """
         Zone	Land use	DU/ac	Rate (gpm/ac)	Description
         GA	Residential	0.2		General agriculture (rural lots)
         LDR	Residential	5.0		Low density residential (single-family)
         LDR-2	Residential	7.0		Low density residential II (single-family and duplex)
         MDR	Multi-family	25		Medium density residential
-        HDR	Multi-family	24		High density residential
+        HDR	Multi-family	40		High density residential
         MHR	Residential	7.0		Mobile home residential
         NC	Commercial			Neighborhood commercial
         OC	Commercial			Office commercial
@@ -37,11 +37,11 @@ public sealed class SanitaryServiceAreaTool : IDesignTool
         LI	Industrial			Light industrial
         HI	Industrial			Heavy industrial
         P	Public			Public (schools, government)
-        PF	Public	0	0	Park forest / open space (no sewer flow)
+        PF	Residential	0.3333		Park forest (3-acre lots; rezone for a higher use)
         """;
 
     /// <summary>Default districts whose densities are confirmed (no warning when used).</summary>
-    private static readonly HashSet<string> Confirmed = new(StringComparer.OrdinalIgnoreCase) { "LDR", "MDR", "PF" };
+    private static readonly HashSet<string> Confirmed = new(StringComparer.OrdinalIgnoreCase) { "LDR", "MDR", "HDR", "PF" };
 
     public string SampleInput(DesignToolContext context) => """
         # Sanitary service area and population projection. Rapid City IDCM 2012 §3.12.2 flows. U.S. units: ac, gpm.
@@ -202,7 +202,7 @@ public sealed class SanitaryServiceAreaTool : IDesignTool
             string G(int k) => k >= 0 && k < r.Length ? r[k].Trim() : "";
             string label = G(bB).Length > 0 ? $"Basin {G(bB)}" : $"[Basins] row {row}";
             if (G(bB).Length == 0 || G(bM).Length == 0 || G(bZ).Length == 0) { msgs.Add(CalcMessage.Error("E-SV-004", $"{label}: give the Basin, the Manhole it drains to and the Zone.")); continue; }
-            if (!zones.TryGetValue(G(bZ), out var zone)) { msgs.Add(CalcMessage.Error("E-SV-004", $"{label}: zone \"{G(bZ)}\" is not under [Zoning]{(p.HasSection("Zoning") ? "" : " (the default districts are " + string.Join(", ", zones.Keys) + ")")}.")); continue; }
+            if (!zones.TryGetValue(G(bZ), out var zone) && !zones.TryGetValue(G(bZ).ToUpperInvariant() switch { "GAD" => "GA", "LDR-1" => "LDR", var z => z }, out zone)) { msgs.Add(CalcMessage.Error("E-SV-004", $"{label}: zone \"{G(bZ)}\" is not under [Zoning]{(p.HasSection("Zoning") ? "" : " (the default districts are " + string.Join(", ", zones.Keys) + ")")}.")); continue; }
             double? area = p.Cell(r, bA, "area", label), built = p.Cell(r, bP, "built %", label), s = p.Cell(r, bS, "start year", label), e = p.Cell(r, bE, "end year", label);
             if (area is null) { msgs.Add(CalcMessage.Error("E-SV-004", $"{label}: give the Area (ac).")); continue; }
             if (area < 0 || built is < 0 or > 100) { msgs.Add(CalcMessage.Error("E-SV-004", $"{label}: the area cannot be negative and Built must be 0–100 %.")); continue; }
@@ -318,7 +318,7 @@ public sealed class SanitaryServiceAreaTool : IDesignTool
             new("Projection by year", new[] { "Year", "Population", "Dwelling units", "EDU", "Qave (gpm)", "Qpeak (gpm)" }.Concat(basins.Select(b => $"EDU {b}")).ToList(), projRows,
                 ["Development between the Start and End years is spread evenly over those years, as the build-out tool spreads growth."]),
             new("Zoning densities and unit flows", ["Zone", "Land use", "DU/ac", "Persons/ac", "Qave (gpm/ac)", "EDU/ac", "Description"], zoneRows,
-                [p.HasSection("Zoning") ? "Densities and rates as entered under [Zoning]." : "Default densities: LDR 5 and MDR 25 DU/ac are the confirmed defaults; the other districts are typical values; set them from the zoning code or the future land use plan under [Zoning]."]),
+                [p.HasSection("Zoning") ? "Densities and rates as entered under [Zoning]." : "Default densities: LDR 5, MDR 25, HDR 40 and PF 1/3 DU/ac (3-acre lots) are the confirmed defaults; the other districts are typical values; set them from the zoning code or the future land use plan under [Zoning]."]),
             new($"Loads for the sanitary sewer network design ({pr.LoadsYear:0})", ["Manhole", "Land use", "Area (ac)", "DU/ac", "Population", "Flow (gpm)", "PF"], loadRows,
                 ["The sanitary sewer network design reads these from the project when its input has no [Loads]; or copy them in."]),
             new("Growth for the build-out phasing tool", ["Manhole", "Land use", "Area (ac)", "DU/ac", "Population", "Flow (gpm)", "PF", "Start year", "End year"], growthRows,
@@ -332,7 +332,7 @@ public sealed class SanitaryServiceAreaTool : IDesignTool
         };
         var typical = pr.Parts.Select(x => x.Zone.Zone).Where(z => !Confirmed.Contains(z)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         if (!p.HasSection("Zoning") && typical.Count > 0)
-            msgs.Add(CalcMessage.Warning("W-SV-003", $"{string.Join(", ", typical)}: typical densities, not confirmed; set each district's DU/ac from the zoning ordinance or the future land use plan under [Zoning] (LDR 5 and MDR 25 DU/ac are the confirmed defaults)."));
+            msgs.Add(CalcMessage.Warning("W-SV-003", $"{string.Join(", ", typical)}: typical densities, not confirmed; set each district's DU/ac from the zoning ordinance or the future land use plan under [Zoning] (LDR 5, MDR 25, HDR 40 and PF 1/3 DU/ac are the confirmed defaults)."));
         msgs.Add(CalcMessage.Info("I-SV-001", $"IDCM §3.12.2: residential Qave = QP·PH·DU·A/1440 with QP {pr.Gpcd:0} gpcd and PH {pr.Pph:0.##}; commercial and industrial {pr.ComRate:0.##}{(Math.Abs(pr.IndRate - pr.ComRate) > 1e-9 ? $" / {pr.IndRate:0.##}" : "")} gpm/ac, public {pr.PubRate:0.##} gpm/ac. Zones with their own rate go to the network as Flow loads with the land use's PF and no reduction factor."));
         msgs.Add(CalcMessage.Info("I-SV-002", "No infiltration or inflow is included (IDCM gives none); add it in the network design (infiltration, inflow) or with the wet-weather tool."));
 

@@ -1847,7 +1847,7 @@ cost range and a verdict (GO, GO WITH CONDITIONS, NO-GO).
 
 **Data.** `fetch = yes` queries free public services (Pennington County parcels by PIN, FEMA NFHL, NRCS SSURGO, USGS 3DEP,
 NOAA Atlas 14). Only coordinates or the PIN are sent, and answers are cached; any section entered in the input wins over
-fetching, which is how it runs offline. Zoning (`zoning = LDR-1` etc.) and utilities are entered, because Rapid City does
+fetching, which is how it runs offline. Zoning (`zoning = LDR` etc.) and utilities are entered, because Rapid City does
 not publish them as GIS layers. Missing data are reported as UNKNOWN, never guessed.
 
 **Method.** Area by local projection; flood and slope shares on a 60 × 60 grid; TR-55 runoff for existing and developed

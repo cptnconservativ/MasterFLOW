@@ -19,7 +19,7 @@ fully offline.
 | Soils | NRCS Soil Data Access (SSURGO): map units clipped to the boundary, dominant-component HSG | `[Soils]` Map unit, Name, HSG, Percent; or `assume hsg = C` |
 | Elevation and slopes | USGS 3DEP image service `getSamples` on a 15 × 15 grid (`elevation grid`) | `mean slope`, `relief`, `[Slope classes]` Range (%), Percent |
 | Rainfall | IDCM 2012 Table 4-2 (design, always available); NOAA Atlas 14 PFDS for comparison | `rainfall = atlas14` uses Atlas 14 (with a warning) |
-| Zoning | Rapid City does not publish its zoning map as a GIS layer | `zoning = LDR-1` (GAD, PF, LDR-1, LDR-2, MDR, HDR, GC, LI) |
+| Zoning | Rapid City does not publish its zoning map as a GIS layer | `zoning = LDR` (GA, PF, LDR, LDR-2, MDR, HDR, GC, LI) |
 | Utilities | Rapid City does not publish mains as a public layer | `[Utilities]` Utility, Distance (ft), Size (in) |
 
 When a service cannot be reached the tool says so (W-SF-010) and carries on with what it has. A part that has no data

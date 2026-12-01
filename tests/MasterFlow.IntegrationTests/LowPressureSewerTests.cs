@@ -15,7 +15,7 @@ public class LowPressureSewerTests
 
     private const string Line = """
         discharge elevation = 100
-        C = 140
+        C = 130
         minor loss allowance = 0
         service length = 0
         pump flow = 15
@@ -75,7 +75,7 @@ public class LowPressureSewerTests
         var r = Run(Line.Replace("10	85", "10	85	2").Replace("10	90", "10	90	2"));
         Assert.True(r.Succeeded, string.Join("\n", r.Messages.Select(m => m.Text)));
         double id = 2.149 / 12;
-        double Hw(double gpm) => 4.73 * 1000 * Math.Pow(gpm / 448.831, 1.852) / (Math.Pow(140, 1.852) * Math.Pow(id, 4.87));
+        double Hw(double gpm) => 4.73 * 1000 * Math.Pow(gpm / 448.831, 1.852) / (Math.Pow(130, 1.852) * Math.Pow(id, 4.87));
         double hgl2 = 100 + Hw(30), hgl1 = hgl2 + Hw(25);
         Assert.Equal(Math.Round(hgl2, 2), Row(r, 0, "R-2")[10]);
         Assert.Equal(Math.Round(hgl1, 2), Row(r, 0, "R-1")[10]);
@@ -143,7 +143,7 @@ public class LowPressureSewerTests
         Assert.Contains(Run(Line.Replace("R-1	R-2	1000", "R-1	R-2	-5")).Messages, m => m.Code == "E-LP-004");
         Assert.Contains(Run(Line.Replace("10	85", "2.5	85")).Messages, m => m.Code == "E-LP-004");
         Assert.Contains(Run(Line.Replace("pump flow = 15", "")).Messages, m => m.Code == "E-LP-005");
-        Assert.Contains(Run(Line.Replace("C = 140", "C = -1")).Messages, m => m.Code == "E-LP-003");
+        Assert.Contains(Run(Line.Replace("C = 130", "C = -1")).Messages, m => m.Code == "E-LP-003");
         Assert.Contains(Run(Line.Replace("discharge elevation", "method = guess\ndischarge elevation")).Messages, m => m.Code == "E-LP-003");
     }
 }

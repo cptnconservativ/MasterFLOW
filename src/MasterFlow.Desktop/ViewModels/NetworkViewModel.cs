@@ -168,7 +168,7 @@ public sealed partial class NetworkViewModel : ObservableObject
     private static double? Opt(string s, string what, List<string> errs)
     {
         if (string.IsNullOrWhiteSpace(s)) return null;
-        if (double.TryParse(s, NumberStyles.Float, CultureInfo.CurrentCulture, out double v) || double.TryParse(s, NumberStyles.Float, Inv, out v)) return v;
+        if (double.TryParse(s, NumberStyles.Float, Inv, out double v)) return v;
         errs.Add($"{what} \"{s}\" is not a number.");
         return null;
     }

@@ -260,7 +260,7 @@ public sealed class ToolInput
     public static bool TryNumber(string? s, out double v)
     {
         s = s?.Trim().TrimEnd('%');
-        return double.TryParse(s, NumberStyles.Float, Inv, out v) || double.TryParse(s, NumberStyles.Float, CultureInfo.CurrentCulture, out v);
+        return double.TryParse(s, NumberStyles.Float, Inv, out v); // "." is the only decimal separator
     }
 
     /// <summary>Cell <paramref name="i"/> of a row as a number (null when blank); an unreadable cell is reported with its row label.</summary>

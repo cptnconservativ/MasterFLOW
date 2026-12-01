@@ -30,7 +30,7 @@ public sealed class SiteFeasibilityTool : IDesignTool
         site name = Sample 40-acre parcel, west Rapid City
         fetch = no
         # parcel = 3712345678          # Pennington County PIN (with fetch = yes, replaces [Boundary])
-        zoning = LDR-1                 # Rapid City district: GAD, PF, LDR-1, LDR-2, MDR, HDR, GC, LI
+        zoning = LDR                   # Rapid City district: GA, PF, LDR, LDR-2, MDR, HDR, GC, LI
         housing = single-family        # single-family, two-family or multi-family
         lot area = 7500                # ft²; target lot (never below the district minimum)
         row width = 52                 # ft, local street right-of-way
