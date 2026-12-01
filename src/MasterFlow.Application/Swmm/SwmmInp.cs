@@ -169,7 +169,6 @@ public static class SwmmInp
             sb.AppendLine($"{s.Name}  {F(z)}  {type}  NO");
         }
 
-        var pipeQ = result?.Pipes.ToDictionary(p => p.Pipe.Name, p => p.Pipe.Discharge, StringComparer.OrdinalIgnoreCase);
         sb.AppendLine().AppendLine("[CONDUITS]").AppendLine(";;Name  FromNode  ToNode  Length  Roughness  InOffset  OutOffset  InitFlow  MaxFlow");
         foreach (var p in net.Pipes)
             sb.AppendLine($"{p.Name}  {p.From}  {p.To}  {F(p.Length)}  {F(p.ManningN)}  {F(p.UpstreamInvert - inv[p.From])}  {F(p.DownstreamInvert - inv[p.To])}  0  0");
@@ -197,25 +196,7 @@ public static class SwmmInp
         else if (!o.Inflows.Equals("none", StringComparison.OrdinalIgnoreCase))
         {
             bool minor = o.Inflows.Equals("minor", StringComparison.OrdinalIgnoreCase);
-            var flows = new List<(string Node, double Q)>();
-            // Pipe flows (typed or accumulated by the solver): the node inflow is what leaves the node less what enters it.
-            var src = result?.Pipes.Select(x => x.Pipe).ToList() ?? net.Pipes.ToList();
-            double PQ(NetworkPipe x) => minor ? x.MinorDischarge : x.Discharge;
-            bool fromPipes = net.Structures.All(st => (minor ? st.MinorInflow : st.Inflow) is null) && src.Any(x => double.IsFinite(PQ(x)) && PQ(x) > 0);
-            foreach (var st in junctions)
-            {
-                double q;
-                if (fromPipes)
-                {
-                    double outQ = src.Where(x => Eq(x.From, st.Name)).Sum(x => double.IsFinite(PQ(x)) ? PQ(x) : 0);
-                    double inQ = src.Where(x => Eq(x.To, st.Name)).Sum(x => double.IsFinite(PQ(x)) ? PQ(x) : 0);
-                    q = outQ - inQ;
-                    if (q < -1e-9) msgs.Add(CalcMessage.Warning("W-SW-005", $"{st.Name}: the pipe leaving carries {outQ:G4}, less than the {inQ:G4} entering; no inflow is written there."));
-                }
-                else q = (minor ? st.MinorInflow : st.Inflow) ?? 0;
-                if (q > 1e-9) flows.Add((st.Name, q));
-            }
-            if (fromPipes && flows.Count > 0) msgs.Add(CalcMessage.Info("I-SW-005", "The network's flows are on its pipes; each node's SWMM inflow is the flow of the pipe leaving it less the pipes entering it, so SWMM carries the same pipe flows."));
+            var flows = ExternalInflows(net, result, minor, junctions, msgs);
             if (flows.Count > 0)
             {
                 sb.AppendLine().AppendLine("[INFLOWS]").AppendLine(";;Node  Constituent  TimeSeries  Type  Mfactor  Sfactor  Baseline  Pattern");
@@ -223,7 +204,6 @@ public static class SwmmInp
             }
             else msgs.Add(CalcMessage.Warning("W-SW-003", "No flows to write: give structure inflows, pipe flows or subcatchments."));
         }
-        _ = pipeQ;
 
         if (gage)
         {
@@ -256,6 +236,66 @@ public static class SwmmInp
             }
         }
         return sb.ToString();
+    }
+
+    /// <summary>
+    /// The constant external inflow at each junction that makes SWMM carry the same pipe flows MasterFlow solved, for the
+    /// design or the minor storm. Pipe flows are those the network solver uses (typed Q, or accumulated by its rule: a
+    /// pipe without a typed Q carries its upstream structure's inflow plus every pipe into that structure); each node's
+    /// inflow is then the flow of the pipes leaving it less the pipes entering it. Pipe-only, inflow-only and mixed
+    /// inputs, and confluences, all reduce to that balance. Inputs it cannot reproduce are flagged.
+    /// </summary>
+    public static List<(string Node, double Q)> ExternalInflows(StormNetwork net, StormNetworkResult? result, bool minor, IReadOnlyList<NetworkStructure> junctions, List<CalcMessage> msgs)
+    {
+        string storm = minor ? net.MinorStormName : "design";
+        var pipeQ = SolvedFlows(net, result, minor);
+        var flows = new List<(string Node, double Q)>();
+        foreach (var st in junctions)
+        {
+            var outs = net.Pipes.Where(x => Eq(x.From, st.Name)).ToList();
+            var ins = net.Pipes.Where(x => Eq(x.To, st.Name)).ToList();
+            double Sum(IEnumerable<NetworkPipe> ps) => ps.Sum(x => pipeQ.TryGetValue(x.Name, out var v) && double.IsFinite(v) ? v : 0);
+            double outQ = Sum(outs), inQ = Sum(ins), q = outQ - inQ;
+            double? entered = minor ? st.MinorInflow : st.Inflow;
+            if (outs.Count > 1)
+                msgs.Add(CalcMessage.Warning("W-SW-025", $"{st.Name}: {outs.Count} pipes leave this structure; SWMM divides the flow by hydraulics, so its {storm} pipe flows below it may differ from MasterFlow's."));
+            if (q < -1e-9)
+            {
+                msgs.Add(CalcMessage.Warning("W-SW-005", $"{st.Name}: the pipe(s) leaving carry {outQ:G4} ({storm}), less than the {inQ:G4} entering; SWMM cannot remove flow, so no inflow is written and SWMM will carry {-q:G4} more below {st.Name} than MasterFlow."));
+                continue;
+            }
+            if (entered is { } e && Math.Abs(e - q) > 1e-6 * Math.Max(1, Math.Abs(q)))
+                msgs.Add(CalcMessage.Warning("W-SW-026", $"{st.Name}: the {storm} inflow entered here ({e:G4}) does not match the solved pipe flows (a typed pipe Q overrides it); {q:G4} is written so SWMM carries MasterFlow's pipe flows."));
+            if (q > 1e-9) flows.Add((st.Name, q));
+        }
+        if (flows.Count > 0)
+            msgs.Add(CalcMessage.Info("I-SW-005", $"SWMM inflows ({storm}): at each node, the solved flow of the pipe leaving it less the pipes entering it (typed pipe Q and structure inflows combined), so SWMM carries the same pipe flows as MasterFlow."));
+        return flows;
+    }
+
+    /// <summary>
+    /// Each pipe's flow by the network solver's rule (typed Q, else the upstream structure's inflow plus the pipes into
+    /// it), from the network as exported; a stored result may be older than the network, so it is not used for flows.
+    /// </summary>
+    private static Dictionary<string, double> SolvedFlows(StormNetwork net, StormNetworkResult? result, bool minor)
+    {
+        _ = result;
+        var q = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
+        var busy = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        double Q(NetworkPipe p)
+        {
+            if (q.TryGetValue(p.Name, out double v)) return v;
+            double typed = minor ? p.MinorDischarge : p.Discharge;
+            if (double.IsFinite(typed)) return q[p.Name] = typed;
+            if (!busy.Add(p.Name)) return double.NaN;    // a loop: leave it to the solver's checks
+            var st = net.Structures.FirstOrDefault(s => Eq(s.Name, p.From));
+            double? inflow = minor ? st?.MinorInflow : st?.Inflow;
+            var ups = net.Pipes.Where(x => Eq(x.To, p.From)).Select(Q).ToList();
+            v = inflow is null && ups.All(double.IsNaN) ? double.NaN : (inflow ?? 0) + ups.Where(double.IsFinite).Sum();
+            return q[p.Name] = v;
+        }
+        foreach (var p in net.Pipes) Q(p);
+        return q;
     }
 
     private static void WriteSanitary(StringBuilder sb, SwmmSanitary san, bool gage)
@@ -404,16 +444,26 @@ public static class SwmmInp
         foreach (var r in sec.GetValueOrDefault("INFLOWS") ?? [])
         {
             if (r.Length < 2 || !r[1].Equals("FLOW", StringComparison.OrdinalIgnoreCase) || !nodes.TryGetValue(r[0], out var s)) continue;
-            Num(r, 4, out double mf); Num(r, 6, out double baseline);
+            // EPA SWMM 5.2 User's Manual, Appendix D, [INFLOWS]: Node  Constituent  TimeSeries  Type  Mfactor  Sfactor  Baseline  Pattern.
+            // For FLOW, SWMM (inflow.c) ignores Mfactor (units are the project's flow units) and uses
+            // inflow = Sfactor × time series value + Baseline × pattern factor; Sfactor defaults to 1.0 when omitted.
+            bool hasSf = Num(r, 5, out double sf);
+            if (!hasSf) sf = 1.0;
+            Num(r, 6, out double baseline);
+            if (Num(r, 4, out double mf) && Math.Abs(mf - 1) > 1e-12)
+                msgs.Add(CalcMessage.Info("I-SW-016", $"{r[0]}: Mfactor {mf:G4} is not used for a FLOW inflow (SWMM 5.2 applies it to mass inflows only); the scale factor (Sfactor) multiplies the time series."));
+            if (r.Length > 7 && r[7].Trim('"').Length > 0)
+                msgs.Add(CalcMessage.Warning("W-SW-024", $"{r[0]}: the baseline pattern {r[7].Trim('"')} is not applied; the baseline {baseline:G4} is read as entered."));
             string ts = r.Length > 2 ? r[2].Trim('"') : "";
-            double peak = 0;
+            double tsPeak = 0;
             if (ts.Length > 0 && sec.TryGetValue("TIMESERIES", out var tsl))
             {
                 var vals = tsl.Where(t => t[0].Equals(ts, StringComparison.OrdinalIgnoreCase)).Select(t => Num(t, t.Length - 1, out double v) ? v : 0).ToList();
-                peak = vals.Count > 0 ? vals.Max() : 0;
-                msgs.Add(CalcMessage.Info("I-SW-011", $"{r[0]}: inflow time series {ts} is read as its peak ({peak * (mf == 0 ? 1 : mf):G4}) plus the baseline."));
+                tsPeak = vals.Count > 0 ? vals.Max() : 0;
+                double scaled = sf * tsPeak;
+                msgs.Add(CalcMessage.Info("I-SW-011", $"{r[0]}: inflow = baseline {baseline:G4} + Sfactor {sf:G4}{(hasSf ? "" : " (default)")} × peak of time series {ts} ({tsPeak:G4}) = {baseline + scaled:G4} (SWMM 5.2 [INFLOWS]; the peak is taken as a steady flow)."));
             }
-            double q = (baseline + peak * (mf == 0 ? 1 : mf)) * qf;
+            double q = (baseline + sf * tsPeak) * qf;
             nodes[r[0]] = s with { Inflow = (s.Inflow ?? 0) + q };
         }
         if (sec.ContainsKey("SUBCATCHMENTS")) msgs.Add(CalcMessage.Info("I-SW-012", "Subcatchments are not read into the network; use the hydrograph routing or rational method tools for inflows."));
