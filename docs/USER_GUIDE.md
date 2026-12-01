@@ -469,8 +469,10 @@ whole run is one undo. Structure results (HGL, EGL, loss, rim − HGL, check) ar
    their header, so their order is free. The sample comments state the lengths, flows and units. A key or `[Section]`
    heading the tool did not use is reported as a warning (W-TL-010, W-TL-011) with the closest name it knows, so a
    misspelled key such as `slop = 0.02` cannot quietly fall back to the default.
-5. **▶ Run** (F5 or Ctrl+Enter). The result appears as aligned text, and every error, warning and assumption is
-   listed under Messages. A part that cannot be computed is reported, never estimated. If you change the input after
+5. **▶ Run** (F5 or Ctrl+Enter). The result appears on the **Tables** tab as grids: numbers right-aligned, status
+   words in bold, rows with FAILS (or EXCEEDS, TOO SMALL …) painted red and rows marked CHECK, LOW or HIGH amber; the
+   tab title counts the failing rows. The **Text** tab keeps the aligned-text view. Every error, warning and
+   assumption is listed under Messages. A part that cannot be computed is reported, never estimated. If you change the input after
    a run, an amber banner warns that the result on screen no longer matches it until you run again.
 6. **Use the result:**
    - **Open report** shows the full report, with its charts and figures, in your browser without asking for a file
