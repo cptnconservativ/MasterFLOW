@@ -22,4 +22,23 @@ public partial class DesignToolsWindow : Window
             else if (e.Key == Key.Escape && SearchBox.IsFocused) { vm.Tools.SearchText = ""; e.Handled = true; }
         }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
     }
+
+    /// <summary>Clicking a message selects the input line it is about (a quoted value, a named key or a row label).</summary>
+    private void OnMessageTapped(object? sender, Avalonia.Input.TappedEventArgs e)
+    {
+        if (DataContext is not MainViewModel vm || sender is not Control { DataContext: MasterFlow.Hydraulics.CalcMessage msg }) return;
+        string text = $"{msg.Severity} [{msg.Code}] {msg.Text}";
+        if (vm.Tools.LineForMessage(text) is not { } line)
+        {
+            vm.StatusMessage = "This message does not point at a single input line.";
+            return;
+        }
+        var (start, length) = MasterFlow.Application.Tools.InputLocator.Span(InputBox.Text ?? "", line);
+        InputTabs.SelectedIndex = 0;   // the Input tab, if Parameters was showing
+        InputBox.Focus();
+        InputBox.SelectionStart = start;
+        InputBox.SelectionEnd = start + length;
+        InputBox.CaretIndex = start + length;
+        vm.StatusMessage = $"Input line {line + 1} selected.";
+    }
 }

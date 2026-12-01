@@ -295,6 +295,9 @@ public sealed partial class DesignToolsViewModel : ObservableObject
         InputText = sample;
     }
 
+    /// <summary>The input line (zero-based) a message refers to, for selecting it when the message is clicked; null when none is found.</summary>
+    public int? LineForMessage(string message) => InputLocator.Line(InputText, message);
+
     /// <summary>Runs the selected tool on this thread (tests, the manual screenshot tool). The window uses <see cref="RunInBackgroundCommand"/>.</summary>
     public void Run()
     {
