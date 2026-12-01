@@ -39,6 +39,12 @@ public sealed partial class NetworkViewModel : ObservableObject
     /// <summary>Raised after any edit, so the project can be marked changed.</summary>
     public event EventHandler? Edited;
 
+    /// <summary>Goes up by one with every edit of the network's inputs (text, criteria, units, stations or an applied tool
+    /// change), so a design-tool result can tell whether the network changed since it ran.</summary>
+    public long InputVersion { get; private set; }
+
+    private void RaiseEdited() { InputVersion++; Edited?.Invoke(this, EventArgs.Empty); }
+
     [ObservableProperty] private string _name = "Storm network";
     [ObservableProperty] private UnitSystem _units = UnitSystem.USCustomary;
     [ObservableProperty] private string _pipesText = "";
@@ -138,7 +144,7 @@ public sealed partial class NetworkViewModel : ObservableObject
         if (e.PropertyName is nameof(Result) or nameof(Status) or nameof(SelectedPath) or nameof(Profile) or nameof(PipesHeader) or nameof(StructuresHeader)
             or nameof(LengthUnit) or nameof(VelocityUnit) or nameof(SizeUnit) or nameof(IsElevationTailwater) or nameof(PipeColumns) or nameof(StructureColumns) or nameof(PipeHeaderCells) or nameof(StructureHeaderCells)
             or nameof(CriteriaSummary) or nameof(HasResult) or nameof(CanUndoSizing) or nameof(MessagesHeader)) return;
-        Edited?.Invoke(this, EventArgs.Empty);
+        RaiseEdited();
     }
 
     // ------------------------------------------------------------ model mapping
@@ -303,7 +309,7 @@ public sealed partial class NetworkViewModel : ObservableObject
         Load(n with { Name = Name });
         Solve();
         Status = status + " " + Status;
-        Edited?.Invoke(this, EventArgs.Empty);
+        RaiseEdited();
     }
 
     [RelayCommand]
@@ -329,7 +335,7 @@ public sealed partial class NetworkViewModel : ObservableObject
             count++;
             return s with { Alignment = so.Alignment, Station = so.Station, Offset = so.Offset };
         }).ToList();
-        if (count > 0) { Edited?.Invoke(this, EventArgs.Empty); Result = null; }
+        if (count > 0) { RaiseEdited(); Result = null; }
         return count;
     }
 

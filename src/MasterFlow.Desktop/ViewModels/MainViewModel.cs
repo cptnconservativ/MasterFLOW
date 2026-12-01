@@ -349,7 +349,9 @@ public sealed partial class MainViewModel : ObservableObject
         Networks.Add(n);
     }
 
-    private void OnNetworkEdited(object? sender, EventArgs e) => MarkDirty();
+    private void OnNetworkEdited(object? sender, EventArgs e) { MarkDirty(); _tools?.RefreshCanApply(); }
+
+    partial void OnSelectedNetworkChanged(NetworkViewModel? value) => _tools?.RefreshCanApply();
 
     [RelayCommand]
     private void NewNetwork()

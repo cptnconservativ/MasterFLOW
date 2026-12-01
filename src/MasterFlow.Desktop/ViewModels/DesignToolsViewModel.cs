@@ -286,7 +286,7 @@ public sealed partial class DesignToolsViewModel : ObservableObject
         OnPropertyChanged(nameof(Parameters)); OnPropertyChanged(nameof(ParametersHeader));
         if (_switching || SelectedTool is null) return;
         _inputs[SelectedTool.Id] = value;
-        if (Result is not null) IsStale = true;
+        if (Result is not null) { IsStale = true; RefreshCanApply(); }
         _main.MarkDirtyFromTools();
     }
 
@@ -306,12 +306,23 @@ public sealed partial class DesignToolsViewModel : ObservableObject
     /// <summary>The input line (zero-based) a message refers to, for selecting it when the message is clicked; null when none is found.</summary>
     public int? LineForMessage(string message) => InputLocator.Line(InputText, message);
 
+    /// <summary>
+    /// What the result on screen was calculated from: the tool, its exact input text, and the storm network that was
+    /// selected (with its input version) when the run started. Reports print <see cref="Input"/>, never the edited text,
+    /// and Apply to network only writes back to <see cref="Network"/> while it is still selected and unedited.
+    /// </summary>
+    public sealed record RunSource(IDesignTool Tool, string Input, NetworkViewModel? Network, long NetworkVersion);
+
+    /// <summary>The source of <see cref="Result"/>; null before a run.</summary>
+    public RunSource? LastRun { get; private set; }
+
     /// <summary>Runs the selected tool on this thread (tests, the manual screenshot tool). The window uses <see cref="RunInBackgroundCommand"/>.</summary>
     public void Run()
     {
         if (SelectedTool is null) return;
         var (tool, input, ctx) = (SelectedTool, InputText, Context());
-        Show(tool, input, Compute(tool, input, ctx));
+        var source = new RunSource(tool, input, _main.SelectedNetwork, _main.SelectedNetwork?.InputVersion ?? 0);
+        Show(source, Compute(tool, input, ctx));
     }
 
     /// <summary>True while a tool runs in the background; the window shows a busy bar and Run waits.</summary>
@@ -327,13 +338,14 @@ public sealed partial class DesignToolsViewModel : ObservableObject
     {
         if (SelectedTool is null) return;
         var (tool, input, ctx) = (SelectedTool, InputText, Context());
+        var source = new RunSource(tool, input, _main.SelectedNetwork, _main.SelectedNetwork?.InputVersion ?? 0);
         IsRunning = true;
         _main.StatusMessage = $"{tool.Name}: running…";
         try
         {
             var r = await Task.Run(() => Compute(tool, input, ctx));
             if (!ReferenceEquals(tool, SelectedTool)) { _main.StatusMessage = $"{tool.Name}: finished after you switched tools; run it again to see the result."; return; }
-            Show(tool, input, r);
+            Show(source, r);
         }
         finally { IsRunning = false; }
     }
@@ -344,9 +356,11 @@ public sealed partial class DesignToolsViewModel : ObservableObject
         catch (Exception ex) { return ToolResult.Failed(tool.Name, Hydraulics.CalcMessage.Error("E-TL-999", "The tool stopped with an internal error: " + ex.Message)); }
     }
 
-    private void Show(IDesignTool tool, string input, ToolResult r)
+    private void Show(RunSource source, ToolResult r)
     {
+        var (tool, input) = (source.Tool, source.Input);
         r = SampleInputCheck.Mark(r, input, SampleText());
+        LastRun = source;
         Result = r;
         IsStale = input != InputText;
         NoteRecent(tool);
@@ -354,7 +368,7 @@ public sealed partial class DesignToolsViewModel : ObservableObject
         Messages.Clear();
         foreach (var m in r.Messages.OrderByDescending(m => m.Severity)) Messages.Add(m);   // stable: keeps the tool's order within a severity
         OnPropertyChanged(nameof(MessageSummary)); OnPropertyChanged(nameof(HasMessages));
-        CanApply = r.UpdatedNetwork is not null && _main.SelectedNetwork is not null;
+        CanApply = ApplyBlockedReason() is null;
         _main.StatusMessage = r.Succeeded ? $"{tool.Name}: done." + (CanApply ? " " + r.UpdateDescription + " Press Apply to network to use it." : "")
                                           : $"{tool.Name}: {r.Messages.Count(m => m.Severity == Hydraulics.MessageSeverity.Error)} error(s); see Messages.";
     }
@@ -372,10 +386,42 @@ public sealed partial class DesignToolsViewModel : ObservableObject
         _main.StatusMessage = "Report opened in your browser. Use Save… to keep a copy with the project.";
     }
 
+    /// <summary>
+    /// Why the result on screen may not be applied to the selected network, or null when it may: the result must come
+    /// from a run on the network that is selected now, neither the network's inputs nor the tool input may have changed
+    /// since that run, and the same tool must be selected.
+    /// </summary>
+    public string? ApplyBlockedReason()
+    {
+        if (Result?.UpdatedNetwork is null || LastRun is not { } run) return "This result has no network change to apply.";
+        if (_main.SelectedNetwork is not { } vm) return "No storm network is selected.";
+        if (!ReferenceEquals(run.Tool, SelectedTool)) return "Another tool is selected; run it again.";
+        if (run.Network is null) return "The tool ran with no storm network selected; select the network and run it again.";
+        if (!ReferenceEquals(run.Network, vm) || !_main.Networks.Contains(run.Network))
+            return $"The result was calculated for \"{run.Network.Name}\", not the selected network \"{vm.Name}\". Select \"{run.Network.Name}\" or run the tool again.";
+        if (vm.InputVersion != run.NetworkVersion) return $"\"{vm.Name}\" was edited after the run; run the tool again.";
+        if (run.Input != InputText) return "The tool input was edited after the run; run the tool again.";
+        return null;
+    }
+
+    /// <summary>Re-evaluates <see cref="CanApply"/> (the main window calls this when the selected network changes or a network is edited).</summary>
+    public void RefreshCanApply()
+    {
+        if (Result?.UpdatedNetwork is null) { CanApply = false; return; }
+        CanApply = ApplyBlockedReason() is null;
+    }
+
     [RelayCommand]
     public void ApplyToNetwork()
     {
-        if (Result?.UpdatedNetwork is not { } n || _main.SelectedNetwork is not { } vm) return;
+        if (Result?.UpdatedNetwork is not { } n) return;
+        if (ApplyBlockedReason() is { } why)
+        {
+            CanApply = false;
+            _main.StatusMessage = "Not applied: " + why;
+            return;
+        }
+        var vm = _main.SelectedNetwork!;
         vm.ApplyChanges(n, Result.UpdateDescription ?? "Updated by a design tool.");
         CanApply = false;
         _main.StatusMessage = (Result.UpdateDescription ?? "Network updated.") + " The network was re-solved.";
@@ -389,8 +435,11 @@ public sealed partial class DesignToolsViewModel : ObservableObject
         _main.StatusMessage = "Tool result copied (text, then tab-separated tables).";
     }
 
-    public string? BuildHtml() => Result is null ? null : ToolReport.ToHtml(_main.ToProject().Info, Result, InputText, MainViewModel.AppVersion);
-    public byte[]? BuildPdf() => Result is null ? null : ToolReport.ToPdf(_main.ToProject().Info, Result, InputText, _main.NetworkReportOptions());
+    /// <summary>The input the result on screen was calculated from (reports print it, not the text edited since).</summary>
+    public string ReportInput => LastRun?.Input ?? InputText;
+
+    public string? BuildHtml() => Result is null ? null : ToolReport.ToHtml(_main.ToProject().Info, Result, ReportInput, MainViewModel.AppVersion);
+    public byte[]? BuildPdf() => Result is null ? null : ToolReport.ToPdf(_main.ToProject().Info, Result, ReportInput, _main.NetworkReportOptions());
     public byte[]? BuildWorkbook() => Result is null ? null : XlsxWriter.ToBytes(ToolReport.ToSheets(Result));
     public byte[]? BuildDocx() => Result?.Report is { } doc ? DrainageReportWriter.ToDocx(_main.ToProject().Info, doc, _main.NetworkReportOptions()) : null;
 
