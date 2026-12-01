@@ -77,7 +77,10 @@ public sealed partial class OutletDesignerTool : IDesignTool
         """;
 
     private sealed record StageSpec(int Year, string Type, double? Invert, double Height, double C);
-    private sealed record StormIn(string Label, int Year, Func<Pond, (Pond.RouteResult R, List<double> Hyd, string Note)> Route, double PeakInflow)
+    /// <param name="PeakInflow">Largest unattenuated inflow of the storm (no pond storage): modified rational Td = tc, or the
+    /// entered hydrograph's peak. Sets the emergency spillway design flow.</param>
+    /// <param name="StepVolumes">For an entered hydrograph, the exact inflow volume in each routing step (see <see cref="Hydrograph.Sample"/>).</param>
+    private sealed record StormIn(string Label, int Year, Func<Pond, (Pond.RouteResult R, List<double> Hyd, string Note)> Route, double PeakInflow, IReadOnlyList<double>? StepVolumes = null)
     {
         /// <summary>Peak-only routing for sizing (drain time not followed).</summary>
         public Func<Pond, Pond.RouteResult> Fast { get; init; } = p => Route(p).R;
@@ -158,8 +161,11 @@ public sealed partial class OutletDesignerTool : IDesignTool
                 var pts = new List<(double, double)>();
                 foreach (var r in p.Rows("Inflow hydrograph"))
                     if (p.Cell(r, 0, "time", "Hydrograph") is { } t && p.Cell(r, c, "flow", $"Hydrograph {head[c]}") is { } q) pts.Add((t, q));
-                var hyd = Hydrograph.Resample(pts, dtMin);
-                storms.Add(new($"{y}-yr", y, pond => (pond.Route(hyd, dt), hyd, "entered hydrograph"), hyd.Max()) { Fast = pond => pond.Route(hyd, dt, drainLimitHours: 3) });
+                if (pts.Count < 2) { msgs.Add(CalcMessage.Error("E-OD-011", $"Hydrograph column \"{head[c]}\": at least two (time, flow) rows are needed.")); continue; }
+                if (pts.Zip(pts.Skip(1)).Any(x => x.Second.Item1 <= x.First.Item1)) { msgs.Add(CalcMessage.Error("E-OD-011", $"Hydrograph column \"{head[c]}\": times must increase.")); continue; }
+                var inflow = Hydrograph.Sample(pts, dtMin);
+                var hyd = inflow.Ordinates;
+                storms.Add(new($"{y}-yr", y, pond => (pond.Route(inflow, dt), hyd, "entered hydrograph"), inflow.Peak, inflow.StepVolumes) { Fast = pond => pond.Route(inflow, dt, drainLimitHours: 3) });
             }
         }
         foreach (var s in specs)
@@ -315,13 +321,13 @@ public sealed partial class OutletDesignerTool : IDesignTool
                 {
                     chosen = d0;
                     Check("Outlet pipe diameter", "≥ 18 in. (IDCM §4.10.5)", d0, d0 >= 18, "IDCM §4.10.5");
-                    if (Throttles(d0)) msgs.Add(CalcMessage.Warning("W-OD-003", $"The {d0:G3} in. outlet pipe limits the stages below the 100-yr level; the routed results below include its control. A larger pipe lets the stages control as designed."));
+                    if (Throttles(d0)) msgs.Add(CalcMessage.Warning("W-OD-003", $"The {d0:G3} in. outlet pipe limits the stages below the {specs[^1].Year}-yr level; the routed results below include its control. A larger pipe lets the stages control as designed."));
                 }
                 else
                 {
                     chosen = PipeSizesIn.FirstOrDefault(d => !Throttles(d));
                     if (chosen == 0) { chosen = PipeSizesIn[^1]; msgs.Add(CalcMessage.Warning("W-OD-004", "Even a 96 in. pipe throttles the stages; check the pipe invert and length.")); }
-                    msgs.Add(CalcMessage.Info("I-OD-002", $"Outlet pipe: {chosen:G3} in., the smallest standard size from 18 in. (IDCM §4.10.5) whose HDS-5 capacity does not throttle the stages up to the 100-yr level."));
+                    msgs.Add(CalcMessage.Info("I-OD-002", $"Outlet pipe: {chosen:G3} in., the smallest standard size from 18 in. (IDCM §4.10.5) whose HDS-5 capacity does not throttle the stages up to the {specs[^1].Year}-yr level."));
                 }
                 barrel = Barrel(chosen);
                 schedule.Add(["Outlet pipe", "pipe (barrel)", inv.Value, null, $"{chosen:G3} in., {len:G4} ft, n {n ?? 0.013:G3}", "", "IDCM §4.10.5: RCP, 18 in. minimum; HDS-5 inlet/outlet control, free outfall"]);
@@ -355,12 +361,13 @@ public sealed partial class OutletDesignerTool : IDesignTool
             var storm = storms.First(x => x.Year == s.Year);
             var (rr, hyd, note) = storm.Route(pond);
             var steps = new List<RouteStep>();
-            rr = pond.Route(hyd, dt, steps: steps);
+            rr = pond.Route(hyd, dt, storm.StepVolumes, steps: steps);
             double a = allow[s.Year].Q;
             routeRows.Add([$"{s.Year}-yr", rr.PeakInflow, rr.PeakOutflow, a, rr.PeakWse, rr.PeakStorage / Ft3PerAcFt, rr.PeakSpillway, rr.DrainHours, note]);
             Check($"{s.Year}-yr release", $"≤ {a:F2} cfs (IDCM §4.10.3)", rr.PeakOutflow, !rr.Overtopped && rr.PeakOutflow <= a * 1.005, "Pre-development peak");
             if (rr.PeakSpillway > 0.01) msgs.Add(CalcMessage.Warning("W-OD-006", $"{s.Year}-yr: the emergency spillway flows ({rr.PeakSpillway:F2} cfs); raise its crest above the {s.Year}-yr level ({rr.PeakWse:F2} ft)."));
-            if (s.Year == specs[^1].Year) { r100 = rr; in100 = rr.PeakInflow; }
+            // Only an actual 100-yr event feeds the checks labeled 100-yr (never the largest storm in the list).
+            if (s.Year == 100) { r100 = rr; in100 = storm.PeakInflow; }
             int every = Math.Max(1, steps.Count / 400);
             var pts = steps.Where((x, i) => i % every == 0 && x.TimeMin <= Math.Max(steps.Where(q => q.Inflow > 0).Select(q => q.TimeMin).DefaultIfEmpty(60).Max() * 3, 60)).ToList();
             hydroSeries.Add(new ChartSeries($"{s.Year}-yr inflow", pts.Select(x => (x.TimeMin, x.Inflow)).ToList(), Dashed: true, Color: color));
@@ -375,10 +382,23 @@ public sealed partial class OutletDesignerTool : IDesignTool
                 if (pond.Outlets.Any(o => o.Type == "spillway"))
                 {
                     double spW = DetentionTool.SpillwayWse(pond, in100);
-                    Check("Freeboard, spillway", "≥ 1 ft above the spillway passing the 100-yr peak inflow (IDCM §4.10.4(4))", b - spW, b - spW >= 1 - 1e-6, $"Spillway alone at {in100:F1} cfs: WSE {spW:F2} ft");
+                    string spBasis = rational ? $"modified rational Td = tc = {tc:G4} min" : "peak of the entered 100-yr hydrograph";
+                    Check("Freeboard, spillway", $"≥ 1 ft above the spillway alone passing the 100-yr peak inflow with no pond storage, {in100:F2} cfs ({spBasis}; principal outlet blocked) (IDCM §4.10.4(4))", b - spW, b - spW >= 1 - 1e-6, $"Spillway alone at {in100:F2} cfs: WSE {spW:F2} ft");
                 }
             }
             Check("Drain time", "≤ 72 h after the 100-yr inflow ends (IDCM §4.10.5)", top100.DrainHours, top100.DrainHours <= 72, "Principal outlets");
+        }
+        else
+        {
+            const string why = "Not evaluated";
+            const string missing = "no 100-yr storm in [Stages]";
+            if (berm is not null)
+            {
+                checks.Add(["Freeboard, 100-yr", "≥ 1 ft from the 100-yr level to the top of berm (IDCM §4.10.3)", null, why, missing]);
+                if (sp.Count > 0) checks.Add(["Freeboard, spillway", "≥ 1 ft above the spillway passing the 100-yr peak inflow (IDCM §4.10.4(4))", null, why, missing]);
+            }
+            checks.Add(["Drain time", "≤ 72 h after the 100-yr inflow ends (IDCM §4.10.5)", null, why, missing]);
+            msgs.Add(CalcMessage.Warning("W-OD-009", $"No 100-yr storm was designed (largest: {specs[^1].Year}-yr): the 100-yr freeboard, emergency spillway and 72 h drain checks (IDCM §4.10.3–4.10.5) are not evaluated. Add a 100-yr stage to complete the design."));
         }
 
         // rating table and chart

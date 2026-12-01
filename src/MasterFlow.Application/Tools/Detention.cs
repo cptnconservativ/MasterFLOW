@@ -240,6 +240,19 @@ public sealed class Pond
     /// (end of inflow to 0.1 % of the peak storage). <paramref name="steps"/>, when given, receives every step including t = 0.
     /// </summary>
     public RouteResult Route(IReadOnlyList<double> inflow, double dt, double drainLimitHours = 168, List<double>? outflows = null, List<RouteStep>? steps = null)
+        => Route(inflow, dt, null, drainLimitHours, outflows, steps);
+
+    /// <summary>
+    /// Routes a sampled inflow (<see cref="Hydrograph.Sample"/>): the solver takes each step's exact inflow volume from the
+    /// entered (time, flow) table, so the routed volume and timing match the table even when its times fall between
+    /// routing steps. The ordinates are only used for display and the peak.
+    /// </summary>
+    public RouteResult Route(SampledInflow inflow, double dt, double drainLimitHours = 168, List<double>? outflows = null, List<RouteStep>? steps = null)
+        => Route(inflow.Ordinates, dt, inflow.StepVolumes, drainLimitHours, outflows, steps);
+
+    /// <param name="stepVolumes">When given, the inflow volume (flow × seconds) in each step k−1 → k; it replaces the
+    /// trapezoid (I₁ + I₂)·Δt/2 in the storage-indication equation.</param>
+    public RouteResult Route(IReadOnlyList<double> inflow, double dt, IReadOnlyList<double>? stepVolumes, double drainLimitHours = 168, List<double>? outflows = null, List<RouteStep>? steps = null)
     {
         double e = Bottom, s = 0, o = 0, peakO = 0, peakE = Bottom, peakS = 0, tPeak = 0, peakSp = 0;
         int maxSteps = inflow.Count + (int)(drainLimitHours * 3600 / dt);
@@ -249,7 +262,8 @@ public sealed class Pond
         for (int k = 1; k < maxSteps; k++)
         {
             double i2 = k < inflow.Count ? inflow[k] : 0;
-            double target = (i1 + i2) + (2 * s / dt - o);
+            double inSum = stepVolumes is not null && k - 1 < stepVolumes.Count ? 2 * stepVolumes[k - 1] / dt : i1 + i2;
+            double target = inSum + (2 * s / dt - o);
             double e2 = SolveIndication(target, dt);
             if (double.IsNaN(e2)) return new RouteResult(inflow.Max(), peakO, double.NaN, double.NaN, tPeak, double.NaN, true, peakSp);
             e = e2; s = Storage(e); o = Outflow(e); i1 = i2;
@@ -269,25 +283,73 @@ public sealed class Pond
 public static class Hydrograph
 {
     /// <summary>
-    /// Flows at t = 0, Δt, 2Δt … to the last time, by linear interpolation. A table that does not start at t = 0 is taken
-    /// to rise linearly from zero at t = 0 to its first point.
+    /// Flows at t = 0, Δt, 2Δt … until the step at or after the last time, by linear interpolation; zero after the last
+    /// time (inflow stops there). A table that does not start at t = 0 is taken to rise linearly from zero at t = 0 to its
+    /// first point. The ordinates alone do not keep the volume when the table's times fall between steps (the trapezoid
+    /// between ordinates cuts corners at an off-grid peak and stretches an off-grid end); route with
+    /// <see cref="Sample"/>, which also carries each step's exact volume.
     /// </summary>
     public static List<double> Resample(IReadOnlyList<(double TimeMin, double Q)> points, double dtMin)
     {
-        var pts = points.ToList();
+        var pts = Normalize(points);
         if (pts.Count == 0) return [0];
-        if (pts[0].TimeMin > 0) pts.Insert(0, (0, 0));
         int n = (int)Math.Ceiling(pts[^1].TimeMin / dtMin - 1e-9);
         var r = new List<double>(n + 1);
-        int j = 0;
         for (int k = 0; k <= n; k++)
         {
-            double t = Math.Min(k * dtMin, pts[^1].TimeMin);
-            while (j < pts.Count - 2 && pts[j + 1].TimeMin < t) j++;
-            var (t1, q1) = pts[j]; var (t2, q2) = pts[Math.Min(j + 1, pts.Count - 1)];
-            r.Add(t2 > t1 ? q1 + (q2 - q1) * (t - t1) / (t2 - t1) : q2);
+            double t = k * dtMin;
+            r.Add(t > pts[^1].TimeMin + 1e-9 * dtMin ? 0 : At(pts, t));
         }
         return r;
+    }
+
+    /// <summary>
+    /// The table at the routing step: ordinates (see <see cref="Resample"/>) plus the exact volume of the entered,
+    /// piecewise-linear hydrograph inside each step, which <see cref="Pond.Route(SampledInflow, double, double, List{double}?, List{RouteStep}?)"/>
+    /// uses. The entered peak and its time are kept for reporting.
+    /// </summary>
+    public static SampledInflow Sample(IReadOnlyList<(double TimeMin, double Q)> points, double dtMin)
+    {
+        var pts = Normalize(points);
+        var ord = Resample(points, dtMin);
+        var vols = new List<double>(Math.Max(0, ord.Count - 1));
+        double end = pts.Count > 0 ? pts[^1].TimeMin : 0;
+        for (int k = 1; k < ord.Count; k++)
+            vols.Add(CumulativeVolume(pts, Math.Min(k * dtMin, end)) - CumulativeVolume(pts, Math.Min((k - 1) * dtMin, end)));
+        var peak = pts.Count > 0 ? pts.MaxBy(x => x.Q) : (0, 0);
+        return new SampledInflow(ord, vols, end * 60, Volume(points), peak.Q, peak.TimeMin);
+    }
+
+    private static List<(double TimeMin, double Q)> Normalize(IReadOnlyList<(double TimeMin, double Q)> points)
+    {
+        var pts = points.ToList();
+        if (pts.Count > 0 && pts[0].TimeMin > 0) pts.Insert(0, (0, 0));
+        return pts;
+    }
+
+    /// <summary>Linear interpolation in a normalized table, held at the ends.</summary>
+    private static double At(List<(double TimeMin, double Q)> pts, double t)
+    {
+        if (t <= pts[0].TimeMin) return pts[0].Q;
+        for (int j = 1; j < pts.Count; j++)
+            if (t <= pts[j].TimeMin)
+            {
+                var (t1, q1) = pts[j - 1]; var (t2, q2) = pts[j];
+                return t2 > t1 ? q1 + (q2 - q1) * (t - t1) / (t2 - t1) : q2;
+            }
+        return pts[^1].Q;
+    }
+
+    /// <summary>Volume from t = 0 to <paramref name="t"/> (min) under the piecewise-linear table, flow × seconds.</summary>
+    private static double CumulativeVolume(List<(double TimeMin, double Q)> pts, double t)
+    {
+        double v = 0;
+        for (int j = 1; j < pts.Count && pts[j - 1].TimeMin < t; j++)
+        {
+            double t1 = pts[j - 1].TimeMin, t2 = Math.Min(pts[j].TimeMin, t);
+            v += (pts[j - 1].Q + At(pts, t2)) / 2 * (t2 - t1) * 60;
+        }
+        return v;
     }
 
     /// <summary>Volume of a (time in min, flow) table by the trapezoid rule, in flow × seconds; a table not starting at 0 rises from zero at t = 0.</summary>
@@ -301,3 +363,9 @@ public static class Hydrograph
     /// <summary>Volume of flows at a uniform step (trapezoid rule), flow × seconds.</summary>
     public static double Volume(IReadOnlyList<double> q, double dtSeconds) => q.Zip(q.Skip(1)).Sum(x => (x.First + x.Second) / 2 * dtSeconds);
 }
+
+/// <summary>
+/// An entered inflow hydrograph at the routing step: <see cref="Ordinates"/> at t = 0, Δt, 2Δt …, the exact entered volume
+/// in each step (<see cref="StepVolumes"/>, flow × seconds), when inflow ends, the total volume and the entered peak.
+/// </summary>
+public sealed record SampledInflow(List<double> Ordinates, List<double> StepVolumes, double EndSeconds, double Volume, double Peak, double PeakTimeMin);
