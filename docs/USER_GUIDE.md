@@ -464,8 +464,10 @@ whole run is one undo. Structure results (HGL, EGL, loss, rim − HGL, check) ar
 4. **Edit the input.** It is made of `key = value` lines, then tables under `[Section]` headings. Tables are tab- or
    comma-separated, the first line of a table is its header, and `#` starts a comment. Columns are usually found by
    their header, so their order is free. The sample comments state the lengths, flows and units.
-5. **▶ Run** (F5 or Ctrl+Enter). The result appears as aligned text, and every error, warning and assumption is
-   listed under Messages. A part that cannot be computed is reported, never estimated. If you change the input after
+5. **▶ Run** (F5 or Ctrl+Enter). The result appears on the **Tables** tab as grids: numbers right-aligned, status
+   words in bold, rows with FAILS (or EXCEEDS, TOO SMALL …) painted red and rows marked CHECK, LOW or HIGH amber; the
+   tab title counts the failing rows. The **Text** tab keeps the aligned-text view. Every error, warning and
+   assumption is listed under Messages. A part that cannot be computed is reported, never estimated. If you change the input after
    a run, an amber banner warns that the result on screen no longer matches it until you run again.
 6. **Use the result:**
    - **Open report** shows the full report, with its charts and figures, in your browser without asking for a file
