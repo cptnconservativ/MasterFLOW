@@ -55,6 +55,7 @@ public sealed partial class MainViewModel : ObservableObject
             if (value is not null) foreach (var f in value.LoadSettings().RecentFiles) RecentFiles.Add(f);
             License = Application.Licensing.LicenseKey.Check(value?.LoadSettings().LicenseKey, DateOnly.FromDateTime(DateTime.Now));
             RefreshTemplates();
+            _tools?.LoadToolPreferences();
         }
     }
 

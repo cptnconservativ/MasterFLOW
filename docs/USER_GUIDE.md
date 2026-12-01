@@ -457,6 +457,9 @@ whole run is one undo. Structure results (HGL, EGL, loss, rim − HGL, check) ar
    this manual. A Premium tool shows ★, or "★ locked" when your license does not cover it. Type in the search box
    (Ctrl+F) to filter by name, description or subject. Enter picks the best match and Esc clears the search. The
    heading above the input shows the tool's name, its subject and what it does.
+   **☆ Add to favourites** beside a tool's name stars it; starred tools and the last six tools you ran are listed
+   first, under **★ Favourites** and **Recently run**, whenever the search box is empty. Both are kept for you, not
+   in the project.
 2. **Storm network** (top right) is the network that network-aware tools read or write.
 3. **Sample** fills in a worked example, using the selected network's structure names where it can. If you have
    edited the input, MasterFlow asks before replacing it. Every sample runs without errors, and the test suite runs
