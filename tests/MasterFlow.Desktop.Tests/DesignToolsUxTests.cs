@@ -85,3 +85,29 @@ public class MessageListTests
         Assert.Equal("No messages.", DesignToolsViewModel.MessageCounts([]));
     }
 }
+
+/// <summary>The Run button works off the window's thread and keeps the result tied to the tool and input it ran.</summary>
+public class BackgroundRunTests
+{
+    [Fact]
+    public async Task RunInBackground_ShowsTheResult_AndClearsBusy()
+    {
+        var vm = new MainViewModel().Tools;
+        vm.SelectedTool = DesignTools.Find("rational-rapid-city");
+        await vm.RunInBackgroundCommand.ExecuteAsync(null);
+        Assert.NotNull(vm.Result);
+        Assert.False(vm.IsRunning);
+        Assert.False(vm.IsStale);
+    }
+
+    [Fact]
+    public async Task SwitchingToolsDuringARun_DropsTheOldResult()
+    {
+        var vm = new MainViewModel().Tools;
+        vm.SelectedTool = DesignTools.Find("rational-rapid-city");
+        var run = vm.RunInBackgroundCommand.ExecuteAsync(null);
+        vm.SelectedTool = DesignTools.Find("low-pressure-sewer");
+        await run;
+        Assert.True(vm.Result is null || vm.Result.Title.Contains("grinder", StringComparison.OrdinalIgnoreCase));
+    }
+}

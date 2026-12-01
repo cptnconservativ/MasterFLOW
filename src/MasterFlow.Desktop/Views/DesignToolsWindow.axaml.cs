@@ -16,7 +16,7 @@ public partial class DesignToolsWindow : Window
         {
             if (DataContext is not MainViewModel vm) return;
             bool ctrl = e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.KeyModifiers.HasFlag(KeyModifiers.Meta);
-            if (e.Key == Key.F5 || (ctrl && e.Key == Key.Enter)) { vm.Tools.Run(); e.Handled = true; }
+            if (e.Key == Key.F5 || (ctrl && e.Key == Key.Enter)) { vm.Tools.RunInBackgroundCommand.Execute(null); e.Handled = true; }
             else if (ctrl && e.Key == Key.F) { SearchBox.Focus(); SearchBox.SelectAll(); e.Handled = true; }
             else if (e.Key == Key.Enter && SearchBox.IsFocused) { vm.Tools.SelectFirstMatch(); e.Handled = true; }
             else if (e.Key == Key.Escape && SearchBox.IsFocused) { vm.Tools.SearchText = ""; e.Handled = true; }
