@@ -11,6 +11,15 @@ public sealed record AppSettings
     /// <summary>The MasterFlow Premium license key the user entered (checked offline at start-up); null for Free.</summary>
     public string? LicenseKey { get; init; }
 
+    /// <summary>Saved size and position of each window, by window name ("Main", "DesignTools", "Networks").</summary>
+    public IReadOnlyDictionary<string, WindowLayout> Windows { get; init; } = new Dictionary<string, WindowLayout>();
+
+    /// <summary>The design tool selected when the Design tools window last closed.</summary>
+    public string? LastToolId { get; init; }
+
+    public AppSettings WithWindow(string name, WindowLayout layout) =>
+        this with { Windows = new Dictionary<string, WindowLayout>(Windows) { [name] = layout } };
+
     /// <summary>Returns settings with <paramref name="path"/> moved to the top of the recent list.</summary>
     public AppSettings WithRecent(string path)
     {
@@ -20,6 +29,9 @@ public sealed record AppSettings
         return this with { RecentFiles = list.Take(MaxRecentFiles).ToList() };
     }
 }
+
+/// <summary>A window's last position and size in screen pixels / device-independent units, and whether it was maximized.</summary>
+public sealed record WindowLayout(int X, int Y, double Width, double Height, bool Maximized);
 
 /// <summary>
 /// Stores <see cref="AppSettings"/> and the autosave/recovery copy in a per-user folder

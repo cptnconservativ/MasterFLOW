@@ -21,7 +21,15 @@ public sealed partial class DesignToolsViewModel : ObservableObject
     public DesignToolsViewModel(MainViewModel main) { _main = main; _inputText = ""; RebuildToolList(); }
 
     /// <summary>Selects the first tool when none is selected (the window calls this when it opens, so the sample uses the current network).</summary>
-    public void EnsureSelection() { SelectedTool ??= Tools.FirstOrDefault(); }
+    public void EnsureSelection() { SelectedTool ??= (_main.Store?.LoadSettings().LastToolId is { } id ? DesignTools.Find(id) : null) ?? Tools.FirstOrDefault(); }
+
+    /// <summary>Keeps the selected tool in the user settings so the window reopens on it (called when the window closes).</summary>
+    public void RememberSelection()
+    {
+        if (SelectedTool is null || _main.Store is not { } store) return;
+        try { store.SaveSettings(store.LoadSettings() with { LastToolId = SelectedTool.Id }); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* a convenience only */ }
+    }
 
     public IReadOnlyList<IDesignTool> Tools { get; } = DesignTools.All;
     [ObservableProperty] private IDesignTool? _selectedTool;

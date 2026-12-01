@@ -10,7 +10,9 @@ public partial class DesignToolsWindow : Window
     public DesignToolsWindow()
     {
         InitializeComponent();
+        WindowPlacement.Attach(this, "DesignTools");
         Opened += (_, _) => (DataContext as MainViewModel)?.Tools.EnsureSelection();
+        Closing += (_, _) => (DataContext as MainViewModel)?.Tools.RememberSelection();
         // Tunnel so Ctrl+Enter reaches the window before the multi-line input box takes it as a new line.
         AddHandler(KeyDownEvent, (_, e) =>
         {

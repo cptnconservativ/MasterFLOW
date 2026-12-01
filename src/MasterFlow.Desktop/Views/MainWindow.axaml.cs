@@ -13,6 +13,7 @@ public partial class MainWindow : Window, IDialogService
     public MainWindow()
     {
         InitializeComponent();
+        WindowPlacement.Attach(this, "Main");
         DataContextChanged += (_, _) => { if (DataContext is MainViewModel vm) vm.Dialogs = this; };
         // Autosave a recovery copy every minute while there are unsaved changes.
         var timer = new Avalonia.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(60) };
