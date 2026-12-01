@@ -388,9 +388,9 @@ public static class StormNetworkSolver
                 continue;
             }
             if (k.HglBelowRim is { } need && s.HglClearance < need)
-                yield return CalcMessage.Warning("W-NW-001", F($"Structure \"{s.Structure.Name}\": HGL {s.Hgl:F2} is {s.HglClearance:F2} {L} below the rim; at least {need:F2} {L} is required."));
+                yield return CalcMessage.Warning("W-NW-001", F($"Structure \"{s.Structure.Name}\": HGL {s.Hgl:F2} is {Clearance(s.HglClearance!.Value, L)}; at least {need:F2} {L} below the rim is required."));
             if (k.EglBelowRim is { } needE && s.EglClearance < needE)
-                yield return CalcMessage.Warning("W-NW-002", F($"Structure \"{s.Structure.Name}\": EGL {s.Egl:F2} is {s.EglClearance:F2} {L} below the rim; at least {needE:F2} {L} is required."));
+                yield return CalcMessage.Warning("W-NW-002", F($"Structure \"{s.Structure.Name}\": EGL {s.Egl:F2} is {Clearance(s.EglClearance!.Value, L)}; at least {needE:F2} {L} below the rim is required."));
         }
         foreach (var p in pipes)
         {
@@ -426,6 +426,11 @@ public static class StormNetworkSolver
     }
 
     internal static string F(FormattableString s) => s.ToString(Inv);
+
+    /// <summary>"0.87 ft below the rim", or "2.26 ft ABOVE the rim (water at the surface)" when the clearance is negative.</summary>
+    internal static string Clearance(double clearance, string unit) => clearance >= 0
+        ? $"{clearance.ToString("F2", Inv)} {unit} below the rim"
+        : $"{(-clearance).ToString("F2", Inv)} {unit} ABOVE the rim (water at the surface)";
 
     private sealed class NonConvergenceException(string message) : Exception(message);
 

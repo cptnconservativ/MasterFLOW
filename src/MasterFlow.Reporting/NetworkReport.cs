@@ -34,6 +34,24 @@ public static class NetworkTables
         ]).ToList();
     }
 
+    /// <summary>Criteria a pipe misses, worst first: "Q > Qfull" and "pressure" (when the criteria forbid pressure flow) and "V > max" fail;
+    /// "V minor < min" (or the design flow's velocity when no minor storm is given) is a warning. Empty when the pipe meets every criterion set.</summary>
+    public static IReadOnlyList<(string Text, bool Fails)> PipeIssues(StormNetworkResult r, PipeHydraulicResult p)
+    {
+        var k = r.Network.Criteria;
+        var list = new List<(string, bool)>();
+        if (double.IsFinite(p.FullFlowCapacity) && p.Pipe.Discharge > p.FullFlowCapacity * (1 + 1e-9)) list.Add(("Q > Qfull", !k.AllowSurcharge));
+        else if (p.FlowsFull && !k.AllowSurcharge) list.Add(("pressure", true));
+        double vMax = new[] { p.VelocityUp, p.VelocityDown, p.NormalVelocity }.Where(double.IsFinite).DefaultIfEmpty(double.NaN).Max();
+        if (k.MaxVelocity is { } mx && vMax > mx) list.Add(("V > max", true));
+        double vLow = double.IsFinite(p.MinorVelocity) ? p.MinorVelocity : p.NormalVelocity;
+        if (k.MinVelocity is { } mn && double.IsFinite(vLow) && vLow < mn) list.Add((double.IsFinite(p.MinorVelocity) ? "V minor < min" : "V < min", false));
+        return list;
+    }
+
+    /// <summary>The pipe check as one cell: "OK", or the issues joined, e.g. "Q > Qfull; V < min".</summary>
+    public static string PipeCheckText(IReadOnlyList<(string Text, bool Fails)> issues) => issues.Count == 0 ? "OK" : string.Join("; ", issues.Select(i => i.Text));
+
     /// <summary>Index of the OK/FAILS column in <see cref="StructureRows"/>.</summary>
     public const int StructureCheckColumn = 8;
 

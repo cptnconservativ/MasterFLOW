@@ -11,7 +11,15 @@ using MasterFlow.Reporting;
 namespace MasterFlow.Desktop.ViewModels;
 
 /// <summary>One row of a results table, already formatted (same strings as the PDF and HTML reports).</summary>
-public sealed record NetworkTableRow(IReadOnlyList<string> Cells, bool Fails);
+/// <summary>One results row. <paramref name="Fails"/> paints it red, <paramref name="Warns"/> amber; <see cref="Widths"/> sizes each cell to its column.</summary>
+public sealed record NetworkTableRow(IReadOnlyList<string> Cells, bool Fails, bool Warns = false)
+{
+    public IReadOnlyList<double> Widths { get; init; } = [];
+    public IReadOnlyList<NetworkTableCell> SizedCells => Cells.Select((c, i) => new NetworkTableCell(c, i < Widths.Count ? Widths[i] : 84)).ToList();
+}
+
+/// <summary>A cell with the width of its column (wide enough for the longest entry, within limits).</summary>
+public sealed record NetworkTableCell(string Text, double Width);
 
 /// <summary>
 /// Editor and results for one storm network: pipes and structures as tab-separated text (paste from
@@ -89,7 +97,27 @@ public sealed partial class NetworkViewModel : ObservableObject
     public string VelocityUnit => UnitConstants.For(Units).Velocity;
     public string SizeUnit => NetworkText.SizeUnit(Units);
     public bool IsElevationTailwater => Tailwater == TailwaterRule.Elevation;
-    public IReadOnlyList<string> PipeColumns => Result is null ? [] : NetworkTables.PipeHeader(Result.Constants, Result.Network.Units);
+    /// <summary>Pipe table header: the report columns with a Check column after From → To.</summary>
+    public IReadOnlyList<string> PipeColumns => Result is null ? [] : WithCheck(NetworkTables.PipeHeader(Result.Constants, Result.Network.Units), "Check");
+    public IReadOnlyList<NetworkTableCell> PipeHeaderCells => Sized(PipeColumns, PipeRows);
+    public IReadOnlyList<NetworkTableCell> StructureHeaderCells => Sized(StructureColumns, StructureRows);
+
+    /// <summary>Column index of the pipe Check cell in <see cref="PipeRows"/>.</summary>
+    public const int PipeCheckColumn = 2;
+    private static IReadOnlyList<string> WithCheck(IReadOnlyList<string> row, string check) => [.. row.Take(PipeCheckColumn), check, .. row.Skip(PipeCheckColumn)];
+
+    /// <summary>Width per column from its longest entry (about 8.5 px a character), 60 to 280 px.</summary>
+    public static IReadOnlyList<double> ColumnWidths(IReadOnlyList<string> header, IEnumerable<IReadOnlyList<string>> rows)
+    {
+        var all = rows.ToList();
+        return header.Select((h, i) => Math.Clamp(8.5 * Math.Max(Math.Min(h.Length, 14), all.Select(r => i < r.Count ? r[i].Length : 0).DefaultIfEmpty(0).Max()) + 16, 60, 280)).ToList();
+    }
+
+    private static IReadOnlyList<NetworkTableCell> Sized(IReadOnlyList<string> header, IEnumerable<NetworkTableRow> rows)
+    {
+        var w = rows.FirstOrDefault()?.Widths ?? ColumnWidths(header, []);
+        return header.Select((h, i) => new NetworkTableCell(h, i < w.Count ? w[i] : 84)).ToList();
+    }
     public IReadOnlyList<string> StructureColumns => Result is null ? [] : NetworkTables.StructureHeader(Result.Constants);
     public string CriteriaSummary => Result is null ? "" : NetworkTables.CriteriaText(Result.Network, Result.Constants);
     public bool HasResult => Result is { Succeeded: true };
@@ -108,7 +136,7 @@ public sealed partial class NetworkViewModel : ObservableObject
         base.OnPropertyChanged(e);
         if (_loading) return;
         if (e.PropertyName is nameof(Result) or nameof(Status) or nameof(SelectedPath) or nameof(Profile) or nameof(PipesHeader) or nameof(StructuresHeader)
-            or nameof(LengthUnit) or nameof(VelocityUnit) or nameof(SizeUnit) or nameof(IsElevationTailwater) or nameof(PipeColumns) or nameof(StructureColumns)
+            or nameof(LengthUnit) or nameof(VelocityUnit) or nameof(SizeUnit) or nameof(IsElevationTailwater) or nameof(PipeColumns) or nameof(StructureColumns) or nameof(PipeHeaderCells) or nameof(StructureHeaderCells)
             or nameof(CriteriaSummary) or nameof(HasResult) or nameof(CanUndoSizing)) return;
         Edited?.Invoke(this, EventArgs.Empty);
     }
@@ -208,8 +236,12 @@ public sealed partial class NetworkViewModel : ObservableObject
         foreach (var t in r.Trace) Trace.Add(t);
         if (r.Succeeded)
         {
-            foreach (var row in NetworkTables.PipeRows(r)) PipeRows.Add(new NetworkTableRow(row, false));
-            foreach (var row in NetworkTables.StructureRows(r)) StructureRows.Add(new NetworkTableRow(row, row[NetworkTables.StructureCheckColumn] == "FAILS"));
+            var pipeRows = NetworkTables.PipeRows(r).Select((row, i) => (Cells: WithCheck(row, NetworkTables.PipeCheckText(NetworkTables.PipeIssues(r, r.Pipes[i]))), Issues: NetworkTables.PipeIssues(r, r.Pipes[i]))).ToList();
+            var pw = ColumnWidths(WithCheck(NetworkTables.PipeHeader(r.Constants, r.Network.Units), "Check"), pipeRows.Select(x => x.Cells));
+            foreach (var (cells, issues) in pipeRows) PipeRows.Add(new NetworkTableRow(cells, issues.Any(i => i.Fails), issues.Count > 0) { Widths = pw });
+            var structureRows = NetworkTables.StructureRows(r);
+            var sw = ColumnWidths(NetworkTables.StructureHeader(r.Constants), structureRows);
+            foreach (var row in structureRows) StructureRows.Add(new NetworkTableRow(row, row[NetworkTables.StructureCheckColumn] == "FAILS") { Widths = sw });
             foreach (var p in NetworkProfile.PathStarts(r)) Paths.Add(p);
         }
         SelectedPath = Paths.FirstOrDefault();
@@ -222,6 +254,7 @@ public sealed partial class NetworkViewModel : ObservableObject
               (n.Criteria.HglBelowRim is null ? "No HGL criterion set. " : fails == 0 ? "HGL criterion met at every structure with a rim. " : $"HGL criterion FAILS at {fails} structure(s). ") +
               (warn > 0 ? $"{warn} warning(s)." : "No warnings.") + (errs.Count > 0 ? $" {errs.Count} input problem(s) listed." : "");
         OnPropertyChanged(nameof(PipeColumns)); OnPropertyChanged(nameof(StructureColumns)); OnPropertyChanged(nameof(CriteriaSummary)); OnPropertyChanged(nameof(HasResult));
+        OnPropertyChanged(nameof(PipeHeaderCells)); OnPropertyChanged(nameof(StructureHeaderCells));
     }
 
     /// <summary>
