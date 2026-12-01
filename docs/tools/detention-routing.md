@@ -20,12 +20,12 @@
 | Check | Rule | IDCM |
 |---|---|---|
 | Peak outflow, 2-, 10-, 100-yr | ≤ `allowable Q2/Q10/Q100` (pre-development) | §4.10.3(2), §4.10.4 |
-| Freeboard | top of berm ≥ 1 ft above the greater of the routed 100-yr WSE and the emergency spillway WSE at its design flow (`spillway design Q`, default the 100-yr peak inflow, i.e. principal outlet blocked) | §4.10.3(2), §4.10.4(4) |
+| Freeboard | top of berm ≥ 1 ft above the greater of the routed 100-yr WSE and the emergency spillway WSE at its design flow (`spillway design Q`; default the largest unattenuated 100-yr inflow, i.e. no pond storage and the principal outlet blocked: the Td = tc storm for the modified rational method, the entered peak for a hydrograph). The flow and its basis are printed in the check | §4.10.3(2), §4.10.4(4) |
 | Drain time | ≤ 72 h after the 100-yr storm, by gravity through the principal outlets | §4.10.5 |
 | Outlet pipe, riser | ≥ 18 in.; a riser needs a drawdown orifice (or v-notch) at the pond bottom | §4.10.5 |
 | Side slopes | `side slope` (or the [Basin] side slope) 4H:1V or flatter | §4.10.4(2) |
 | Bottom slopes | `longitudinal slope` ≥ 0.5 %, `cross slope` ≥ 2 % | §4.10.4(1) |
-| Trickle channel | `trickle capacity` ≥ 2 % of the 100-yr peak inflow (slope ≥ 0.2 % noted) | §4.10.4(3) |
+| Trickle channel | `trickle capacity` ≥ 2 % of the largest unattenuated 100-yr inflow (slope ≥ 0.2 % noted) | §4.10.4(3) |
 | Spillway side slopes | z ≥ 4 for an excavated earth spillway (warning only; ignore for a structural spillway) | §4.10.6 |
 
 Messages also note the inlet-protection flow (100-yr inflow with no storage, §4.10.4(5)) and the ARSD dam check (§4.10.3(1)).
@@ -52,6 +52,14 @@ works in U.S. units only (Table 4-2, weir coefficients and the criteria are U.S.
   spillway design flow, reading §4.10.4(4) "1 ft above the emergency spillway water surface elevation or 1 ft
   above the 100-yr WSE during spill, whichever is greater". The default spillway design flow (100-yr inflow with
   the principal outlet blocked) is conservative; enter `spillway design Q` to use another.
+- D-923 (2026-12-01): the default spillway design flow is the largest unattenuated 100-yr inflow, tracked apart from
+  the storm that governs the pond stage. The modified rational critical duration (60 min in the sample) maximizes
+  the stage, but its peak (23.01 cfs) is far below the Td = tc peak (48.98 cfs); using it let the freeboard check
+  pass falsely. The trickle channel (§4.10.4(3)) and inlet protection (§4.10.4(5), "no storage") use the same flow.
+  IDCM §4.10.4(4) does not state the spillway design flow; the tool says so (I-DT-012).
+- D-925 (2026-12-01): an entered hydrograph is routed with the exact volume of the table inside each routing step
+  (`Hydrograph.Sample`), so off-grid times keep the volume and timing; ordinates are plain interpolation (no
+  scaling of the peak). The old W-DT-015 volume warning is gone.
 - D-064: risers take the least of weir and orifice control, then the barrel limits the total; the minimum of
   non-decreasing ratings stays non-decreasing, so routing remains valid.
 

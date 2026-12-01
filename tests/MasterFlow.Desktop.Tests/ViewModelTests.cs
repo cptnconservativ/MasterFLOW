@@ -837,7 +837,8 @@ public class PipeNetworkImportTests
 
         // Enter Q (last column), apply the Rapid City criteria and solve.
         var lines = n.PipesText.Split('\n');
-        n.PipesText = string.Join('\n', lines.Select((l, i) => i == 0 ? l : l[..^1] + (i == 1 ? "6" : "10") + "\t"));   // Q is the second-last column
+        Assert.EndsWith("\tRCP", lines[1]);                          // the LandXML material is kept in the last column
+        n.PipesText = string.Join('\n', lines.Select((l, i) => { if (i == 0) return l; var c = l.Split('\t'); c[10] = i == 1 ? "6" : "10"; return string.Join('\t', c); }));   // Q column
         n.ApplyRapidCityCommand.Execute(null);
         n.Tailwater = TailwaterRule.FreeOutfall;
         n.Solve();
