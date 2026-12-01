@@ -56,7 +56,9 @@ works in U.S. units only (Table 4-2, weir coefficients and the criteria are U.S.
   the storm that governs the pond stage. The modified rational critical duration (60 min in the sample) maximizes
   the stage, but its peak (23.01 cfs) is far below the Td = tc peak (48.98 cfs); using it let the freeboard check
   pass falsely. The trickle channel (§4.10.4(3)) and inlet protection (§4.10.4(5), "no storage") use the same flow.
-  IDCM §4.10.4(4) does not state the spillway design flow; the tool says so (I-DT-012).
+  IDCM §4.10.4(4) does not state the spillway design flow; the tool says so (I-DT-012). The basis was accepted by the
+  reviewing engineer (D-932). An emergency spillway is optional: with none modeled, no spillway check runs and freeboard is
+  1 ft above the routed 100-yr WSE.
 - D-925 (2026-12-01): an entered hydrograph is routed with the exact volume of the table inside each routing step
   (`Hydrograph.Sample`), so off-grid times keep the volume and timing; ordinates are plain interpolation (no
   scaling of the peak). The old W-DT-015 volume warning is gone.

@@ -211,7 +211,7 @@ public sealed partial class DetentionTool : IDesignTool
                     ? $"Default: the largest unattenuated 100-yr inflow, which can exceed the {r100.PeakInflow:F2} cfs peak of the storm that governs the pond stage{governs}; set spillway design Q to change."
                     : $"The default would be {r100.MaxInflow:F2} cfs ({r100.MaxInflowBasis}).";
                 msgs.Add(CalcMessage.Info("I-DT-005", $"Emergency spillway design flow {spillQ:F2} cfs: {spillBasis}. The spillway alone passes it at {spillWse:F2}. {note}"));
-                msgs.Add(CalcMessage.Info("I-DT-012", "IDCM §4.10.4(4) requires 1 ft above the emergency spillway water surface but does not state the spillway design flow; MasterFlow uses the 100-yr peak inflow with no pond storage and the principal outlet blocked (conservative). Confirm the basis with the City Engineer, or enter spillway design Q."));
+                msgs.Add(CalcMessage.Info("I-DT-012", "IDCM §4.10.4(4) requires 1 ft above the emergency spillway water surface but does not state the spillway design flow; MasterFlow uses the 100-yr peak inflow with no pond storage and the principal outlet blocked (conservative; accepted by the reviewing engineer, D-932). Enter spillway design Q to use another flow. A spillway is optional; without one, freeboard is 1 ft above the routed 100-yr WSE."));
             }
             if (spillways.Count > 0 && r100.Result.PeakSpillway > 1e-6) msgs.Add(CalcMessage.Info("I-DT-006", $"The emergency spillway flows during the routed 100-yr storm (peak {r100.Result.PeakSpillway:F2} cfs)."));
 
