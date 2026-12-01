@@ -461,6 +461,9 @@ whole run is one undo. Structure results (HGL, EGL, loss, rim − HGL, check) ar
 3. **Sample** fills in a worked example, using the selected network's structure names where it can. If you have
    edited the input, MasterFlow asks before replacing it. Every sample runs without errors, and the test suite runs
    them all.
+   While the input is the unchanged sample, an amber banner says so, and a run on it starts its summary with
+   **WORKED EXAMPLE INPUT** and carries warning W-TL-012 into every report. Adding comments does not clear it;
+   changing a value does.
 4. **Edit the input.** It is made of `key = value` lines, then tables under `[Section]` headings. Tables are tab- or
    comma-separated, the first line of a table is its header, and `#` starts a comment. Columns are usually found by
    their header, so their order is free. The sample comments state the lengths, flows and units. A key or `[Section]`
