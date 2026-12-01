@@ -167,12 +167,17 @@
             </StackPanel>
           </ScrollViewer>
         </TabItem>
-        <TabItem Header="Messages">
+        <TabItem Header="{Binding MessagesHeader}">
           <ScrollViewer>
             <ItemsControl ItemsSource="{Binding Messages}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="hyd:CalcMessage">
-                  <SelectableTextBlock TextWrapping="Wrap" Margin="0,2"><Run Text="{Binding Severity}" FontWeight="SemiBold"/><Run Text="  "/><Run Text="{Binding Code}" Foreground="Gray"/><Run Text="  "/><Run Text="{Binding Text}"/></SelectableTextBlock>
+                  <DockPanel Margin="0,2">
+                    <Border DockPanel.Dock="Left" Background="{Binding Severity, Converter={x:Static c:SeverityBrushConverter.Instance}}" CornerRadius="3" Padding="5,0" Margin="0,1,8,0" MinWidth="64" VerticalAlignment="Top">
+                      <TextBlock Text="{Binding Severity, Converter={x:Static c:SeverityLabelConverter.Instance}}" Foreground="White" FontSize="10" FontWeight="Bold" HorizontalAlignment="Center"/>
+                    </Border>
+                    <SelectableTextBlock TextWrapping="Wrap"><Run Text="{Binding Code}" Foreground="Gray"/><Run Text="  "/><Run Text="{Binding Text}"/></SelectableTextBlock>
+                  </DockPanel>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>

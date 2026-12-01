@@ -109,7 +109,7 @@ public sealed partial class NetworkViewModel : ObservableObject
         if (_loading) return;
         if (e.PropertyName is nameof(Result) or nameof(Status) or nameof(SelectedPath) or nameof(Profile) or nameof(PipesHeader) or nameof(StructuresHeader)
             or nameof(LengthUnit) or nameof(VelocityUnit) or nameof(SizeUnit) or nameof(IsElevationTailwater) or nameof(PipeColumns) or nameof(StructureColumns)
-            or nameof(CriteriaSummary) or nameof(HasResult) or nameof(CanUndoSizing)) return;
+            or nameof(CriteriaSummary) or nameof(HasResult) or nameof(CanUndoSizing) or nameof(MessagesHeader)) return;
         Edited?.Invoke(this, EventArgs.Empty);
     }
 
@@ -204,7 +204,7 @@ public sealed partial class NetworkViewModel : ObservableObject
         _structures = n.Structures;
         Result = r;
         PipeRows.Clear(); StructureRows.Clear(); Messages.Clear(); Paths.Clear(); Trace.Clear();
-        foreach (var m in r.Messages) Messages.Add(m);
+        foreach (var m in r.Messages.OrderByDescending(m => m.Severity)) Messages.Add(m);   // errors first, then warnings, then notes
         foreach (var t in r.Trace) Trace.Add(t);
         if (r.Succeeded)
         {
@@ -222,6 +222,20 @@ public sealed partial class NetworkViewModel : ObservableObject
               (n.Criteria.HglBelowRim is null ? "No HGL criterion set. " : fails == 0 ? "HGL criterion met at every structure with a rim. " : $"HGL criterion FAILS at {fails} structure(s). ") +
               (warn > 0 ? $"{warn} warning(s)." : "No warnings.") + (errs.Count > 0 ? $" {errs.Count} input problem(s) listed." : "");
         OnPropertyChanged(nameof(PipeColumns)); OnPropertyChanged(nameof(StructureColumns)); OnPropertyChanged(nameof(CriteriaSummary)); OnPropertyChanged(nameof(HasResult));
+        OnPropertyChanged(nameof(MessagesHeader));
+    }
+
+    /// <summary>Messages tab header with the counts that need attention, e.g. "Messages (1 error, 5 warnings)".</summary>
+    public string MessagesHeader
+    {
+        get
+        {
+            int e = Messages.Count(m => m.Severity == MessageSeverity.Error), w = Messages.Count(m => m.Severity == MessageSeverity.Warning);
+            var parts = new List<string>();
+            if (e > 0) parts.Add($"{e} error{(e == 1 ? "" : "s")}");
+            if (w > 0) parts.Add($"{w} warning{(w == 1 ? "" : "s")}");
+            return parts.Count == 0 ? "Messages" : $"Messages ({string.Join(", ", parts)})";
+        }
     }
 
     /// <summary>
