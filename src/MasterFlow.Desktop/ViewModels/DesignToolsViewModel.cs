@@ -27,6 +27,14 @@ public sealed partial class DesignToolsViewModel : ObservableObject
     [ObservableProperty] private IDesignTool? _selectedTool;
     [ObservableProperty] private string _inputText;
     [ObservableProperty] private ToolResult? _result;
+
+    /// <summary>The result's tables as grids (Tables tab), with failing rows marked; empty before a run.</summary>
+    public IReadOnlyList<ResultTableView> ResultTables => Result?.Tables.Select(ResultTableView.From).ToList() ?? [];
+    /// <summary>The result's summary lines, shown above the grids.</summary>
+    public string ResultSummary => Result is null ? "" : string.Join("\n", Result.Summary);
+    /// <summary>Count of table rows that fail a check, shown on the Tables tab.</summary>
+    public string TablesHeader => ResultTables.Sum(t => t.Rows.Count(r => r.Fails)) is var n and > 0 ? $"Tables ({n} failing row{(n == 1 ? "" : "s")})" : "Tables";
+    partial void OnResultChanged(ToolResult? value) { OnPropertyChanged(nameof(ResultTables)); OnPropertyChanged(nameof(ResultSummary)); OnPropertyChanged(nameof(TablesHeader)); }
     [ObservableProperty] private string _resultText = "Choose a tool, edit the input (Sample fills in an example) and press Run.";
     [ObservableProperty] private bool _canApply;
     /// <summary>The last run's messages, errors first, then warnings, then notes (assumptions and sources).</summary>
