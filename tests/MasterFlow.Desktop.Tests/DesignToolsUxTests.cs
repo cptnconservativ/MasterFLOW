@@ -60,3 +60,34 @@ public class DesignToolsUxTests
         Assert.False(vm.IsStale);
     }
 }
+
+/// <summary>Starred and recently run tools are listed first and kept in the user settings.</summary>
+public class FavoriteToolsTests
+{
+    [Fact]
+    public void StarAndRun_ListToolsFirst_AndPersist()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "mf-fav-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var main = new MainViewModel { Store = new MasterFlow.Persistence.UserDataStore(dir) };
+            var vm = main.Tools;
+            vm.SelectedTool = DesignTools.Find("low-pressure-sewer");
+            vm.ToggleFavoriteCommand.Execute(null);
+            Assert.True(vm.IsFavorite);
+            vm.SelectedTool = DesignTools.Find("rational-rapid-city");
+            vm.Run();
+            Assert.Equal("★ FAVOURITES", vm.ToolList[0].Text);
+            Assert.Equal("low-pressure-sewer", vm.ToolList[1].Tool?.Id);
+            Assert.Equal("RECENTLY RUN", vm.ToolList[2].Text);
+            Assert.Equal("rational-rapid-city", vm.ToolList[3].Tool?.Id);
+
+            // A new window (or a restart) reads them back; a search shows only matches.
+            var again = new MainViewModel { Store = new MasterFlow.Persistence.UserDataStore(dir) }.Tools;
+            Assert.Equal("low-pressure-sewer", again.ToolList[1].Tool?.Id);
+            again.SearchText = "culvert";
+            Assert.DoesNotContain(again.ToolList, i => i.Text == "★ FAVOURITES");
+        }
+        finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
+    }
+}

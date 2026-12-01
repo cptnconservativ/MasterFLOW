@@ -18,7 +18,7 @@ public sealed partial class DesignToolsViewModel : ObservableObject
     private readonly Dictionary<string, string> _inputs = new();
     private bool _switching;
 
-    public DesignToolsViewModel(MainViewModel main) { _main = main; _inputText = ""; RebuildToolList(); }
+    public DesignToolsViewModel(MainViewModel main) { _main = main; _inputText = ""; LoadToolPreferences(); }
 
     /// <summary>Selects the first tool when none is selected (the window calls this when it opens, so the sample uses the current network).</summary>
     public void EnsureSelection() { SelectedTool ??= Tools.FirstOrDefault(); }
@@ -66,19 +66,75 @@ public sealed partial class DesignToolsViewModel : ObservableObject
         else if (value is not null) SelectedListItem = ToolList.FirstOrDefault(i => ReferenceEquals(i.Tool, SelectedTool));   // headings are not selectable
     }
 
+    // ---- Favourites and recently run tools (kept in the user settings, not the project) ----
+    private List<string> _favorites = [];
+    private List<string> _recent = [];
+
+    /// <summary>Reads the starred and recently run tools from the user settings (called when the settings store is set).</summary>
+    public void LoadToolPreferences()
+    {
+        var s = _main.Store?.LoadSettings();
+        _favorites = s?.FavoriteTools.ToList() ?? [];
+        _recent = s?.RecentTools.ToList() ?? [];
+        RebuildToolList();
+        OnPropertyChanged(nameof(IsFavorite)); OnPropertyChanged(nameof(FavoriteLabel));
+    }
+
+    public bool IsFavorite => SelectedTool is not null && _favorites.Contains(SelectedTool.Id);
+    public string FavoriteLabel => IsFavorite ? "★ Favourite" : "☆ Add to favourites";
+
+    [RelayCommand]
+    private void ToggleFavorite()
+    {
+        if (SelectedTool is null) return;
+        bool fav = !IsFavorite;
+        _favorites = fav ? [.. _favorites.Where(t => t != SelectedTool.Id), SelectedTool.Id] : _favorites.Where(t => t != SelectedTool.Id).ToList();
+        SaveSettings(s => s.WithFavoriteTool(SelectedTool.Id, fav));
+        RebuildToolList();
+        OnPropertyChanged(nameof(IsFavorite)); OnPropertyChanged(nameof(FavoriteLabel));
+    }
+
+    private void NoteRecent(IDesignTool tool)
+    {
+        if (_recent.FirstOrDefault() == tool.Id) return;
+        _recent = [tool.Id, .. _recent.Where(t => t != tool.Id).Take(MasterFlow.Persistence.AppSettings.MaxRecentTools - 1)];
+        SaveSettings(s => s.WithRecentTool(tool.Id));
+        RebuildToolList();
+    }
+
+    private void SaveSettings(Func<MasterFlow.Persistence.AppSettings, MasterFlow.Persistence.AppSettings> change)
+    {
+        if (_main.Store is not { } store) return;
+        try { store.SaveSettings(change(store.LoadSettings())); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* a convenience only */ }
+    }
+
     private void RebuildToolList()
     {
         ToolList.Clear();
+        // With no search, starred tools and the last few run come first, then every tool by subject.
+        if (string.IsNullOrWhiteSpace(SearchText))
+        {
+            void Group(string heading, IEnumerable<string> ids)
+            {
+                var tools = ids.Select(DesignTools.Find).OfType<IDesignTool>().ToList();
+                if (tools.Count == 0) return;
+                ToolList.Add(new ToolListItem(heading, null, ""));
+                foreach (var t in tools) ToolList.Add(new ToolListItem(t.Name, t, Badge(t)));
+            }
+            Group("★ FAVOURITES", _favorites);
+            Group("RECENTLY RUN", _recent.Where(id => !_favorites.Contains(id)));
+        }
         string? last = null;
         foreach (var (cat, tool) in DesignToolCatalog.Grouped(Tools, SearchText))
         {
             if (cat != last) { ToolList.Add(new ToolListItem(cat.ToUpperInvariant(), null, "")); last = cat; }
-            string badge = PremiumFeatures.ForTool(tool.Id) is not { } f ? "" : _main.License.Allows(f.Id) ? "★" : "★ locked";
-            ToolList.Add(new ToolListItem(tool.Name, tool, badge));
+            ToolList.Add(new ToolListItem(tool.Name, tool, Badge(tool)));
         }
         SelectedListItem = ToolList.FirstOrDefault(i => i.Tool is not null && ReferenceEquals(i.Tool, SelectedTool));
         OnPropertyChanged(nameof(NoToolsMatch));
     }
+
+    private string Badge(IDesignTool tool) => PremiumFeatures.ForTool(tool.Id) is not { } f ? "" : _main.License.Allows(f.Id) ? "★" : "★ locked";
 
     /// <summary>Enter in the search box: pick the first tool whose name matches, else the first match of any kind.</summary>
     public void SelectFirstMatch()
@@ -145,6 +201,7 @@ public sealed partial class DesignToolsViewModel : ObservableObject
         Result = null; CanApply = false; Messages.Clear(); IsStale = false;
         ResultText = "Press Run (F5 or Ctrl+Enter) to calculate. Sample replaces the input with a worked example.";
         OnPropertyChanged(nameof(Description));
+        OnPropertyChanged(nameof(IsFavorite)); OnPropertyChanged(nameof(FavoriteLabel));
         OnPropertyChanged(nameof(Heading));
         OnPropertyChanged(nameof(CategoryText));
         OnPropertyChanged(nameof(IsLocked));
@@ -181,6 +238,7 @@ public sealed partial class DesignToolsViewModel : ObservableObject
         catch (Exception ex) { r = ToolResult.Failed(SelectedTool.Name, Hydraulics.CalcMessage.Error("E-TL-999", "The tool stopped with an internal error: " + ex.Message)); }
         Result = r;
         IsStale = false;
+        NoteRecent(SelectedTool);
         ResultText = DesignTools.ToText(r);
         Messages.Clear();
         foreach (var m in r.Messages) Messages.Add($"{m.Severity} [{m.Code}] {m.Text}");

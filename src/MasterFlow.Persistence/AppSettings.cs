@@ -11,6 +11,19 @@ public sealed record AppSettings
     /// <summary>The MasterFlow Premium license key the user entered (checked offline at start-up); null for Free.</summary>
     public string? LicenseKey { get; init; }
 
+    public const int MaxRecentTools = 6;
+    /// <summary>Design tool ids the user starred; listed first in the Design tools window.</summary>
+    public IReadOnlyList<string> FavoriteTools { get; init; } = [];
+    /// <summary>Design tool ids most recently run, newest first.</summary>
+    public IReadOnlyList<string> RecentTools { get; init; } = [];
+
+    /// <summary>Returns settings with tool <paramref name="id"/> moved to the top of the recently run tools.</summary>
+    public AppSettings WithRecentTool(string id) => this with { RecentTools = new[] { id }.Concat(RecentTools.Where(t => t != id)).Take(MaxRecentTools).ToList() };
+
+    /// <summary>Returns settings with tool <paramref name="id"/> starred or unstarred.</summary>
+    public AppSettings WithFavoriteTool(string id, bool favorite) =>
+        this with { FavoriteTools = favorite ? FavoriteTools.Where(t => t != id).Append(id).ToList() : FavoriteTools.Where(t => t != id).ToList() };
+
     /// <summary>Returns settings with <paramref name="path"/> moved to the top of the recent list.</summary>
     public AppSettings WithRecent(string path)
     {

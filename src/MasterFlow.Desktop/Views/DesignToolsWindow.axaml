@@ -91,6 +91,8 @@
           <StackPanel Orientation="Horizontal" Spacing="10">
             <TextBlock Text="{Binding Tools.Heading}" FontSize="17" FontWeight="SemiBold"/>
             <TextBlock Text="{Binding Tools.CategoryText}" VerticalAlignment="Bottom" Opacity="0.6" Margin="0,0,0,2"/>
+            <Button Content="{Binding Tools.FavoriteLabel}" Command="{Binding Tools.ToggleFavoriteCommand}" Padding="8,2" FontSize="12" VerticalAlignment="Center"
+                    ToolTip.Tip="Starred tools are listed first, under Favourites; the last few tools you ran are listed under Recently run"/>
           </StackPanel>
           <TextBlock Text="{Binding Tools.Description}" TextWrapping="Wrap" Opacity="0.85"/>
           <Border Background="#FFF4E0" BorderBrush="#E0B060" BorderThickness="1" CornerRadius="4" Padding="8,4" Margin="0,4,0,0" IsVisible="{Binding Tools.IsLocked}">
