@@ -10,6 +10,7 @@ public partial class NetworkWindow : Window
     public NetworkWindow()
     {
         InitializeComponent();
+        WindowPlacement.Attach(this, "Networks");
         KeyDown += (_, e) =>
         {
             if (e.Key == Key.F5 && DataContext is MainViewModel { SelectedNetwork: { } n }) { n.Solve(); e.Handled = true; }

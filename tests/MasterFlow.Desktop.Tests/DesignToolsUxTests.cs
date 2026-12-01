@@ -143,6 +143,46 @@ public class FavoriteToolsTests
     }
 }
 
+/// <summary>Window sizes and the last design tool come back after a restart.</summary>
+public class RememberLayoutTests
+{
+    [Fact]
+    public void LastTool_AndWindowLayout_RoundTripThroughSettings()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "mf-layout-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var store = new MasterFlow.Persistence.UserDataStore(dir);
+            var vm = new MainViewModel { Store = store }.Tools;
+            vm.SelectedTool = DesignTools.Find("low-pressure-sewer");
+            vm.RememberSelection();
+            store.SaveSettings(store.LoadSettings().WithWindow("DesignTools", new MasterFlow.Persistence.WindowLayout(10, 20, 1200, 700, false)));
+
+            var again = new MainViewModel { Store = new MasterFlow.Persistence.UserDataStore(dir) }.Tools;
+            again.EnsureSelection();
+            Assert.Equal("low-pressure-sewer", again.SelectedTool?.Id);
+            var l = new MasterFlow.Persistence.UserDataStore(dir).LoadSettings().Windows["DesignTools"];
+            Assert.Equal((10, 20, 1200.0, 700.0, false), (l.X, l.Y, l.Width, l.Height, l.Maximized));
+        }
+        finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
+    }
+
+    [Fact]
+    public void UnknownLastTool_FallsBackToTheFirst()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "mf-layout-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var store = new MasterFlow.Persistence.UserDataStore(dir);
+            store.SaveSettings(store.LoadSettings() with { LastToolId = "no-such-tool" });
+            var vm = new MainViewModel { Store = store }.Tools;
+            vm.EnsureSelection();
+            Assert.Equal(DesignTools.All[0].Id, vm.SelectedTool?.Id);
+        }
+        finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
+    }
+}
+
 /// <summary>The Parameters tab lists every input the tool knows and what the current input sets.</summary>
 public class ParametersTabTests
 {
