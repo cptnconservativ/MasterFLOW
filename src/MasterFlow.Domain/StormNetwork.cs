@@ -31,6 +31,15 @@ public sealed record StormNetwork
     /// <summary>Name of the minor (check) storm, e.g. "2-yr".</summary>
     public string MinorStormName { get; init; } = "minor storm";
     public NetworkCriteria Criteria { get; init; } = new();
+
+    /// <summary>
+    /// The pipes table exactly as typed, kept only while it has rows that cannot be read yet (an unfinished row, a typo);
+    /// <see cref="Pipes"/> holds the rows that could. Saving, autosave and recovery keep the draft, so unfinished work
+    /// reopens as it was left. Null when the table reads cleanly; older project files have none.
+    /// </summary>
+    public string? PipesDraft { get; init; }
+    /// <summary>The structures table as typed, kept like <see cref="PipesDraft"/> while it has rows that cannot be read.</summary>
+    public string? StructuresDraft { get; init; }
 }
 
 /// <summary>Limits checked at structures and pipes; null = not checked. Units as the network.</summary>

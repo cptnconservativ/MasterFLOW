@@ -520,6 +520,17 @@ public sealed partial class MainViewModel : ObservableObject
 
     // ------------------------------------------------------------ autosave and recovery
 
+    /// <summary>
+    /// " Network "A" has unfinished rows (Pipes: Line 3: …), kept as typed; …" for every network whose pipe or structure
+    /// table has rows that cannot be read yet; empty when there are none. Those tables are saved as drafts.
+    /// </summary>
+    public string DraftNote()
+    {
+        var notes = Networks.Select(n => (n.Name, Rows: n.UnfinishedRows())).Where(x => x.Rows.Count > 0)
+            .Select(x => $"\"{x.Name}\" ({string.Join("; ", x.Rows.Take(3))}{(x.Rows.Count > 3 ? $"; {x.Rows.Count - 3} more" : "")})").ToList();
+        return notes.Count == 0 ? "" : $". Unfinished network rows were saved as typed and will reopen for editing; they are not solved until finished: {string.Join("; ", notes)}.";
+    }
+
     /// <summary>Writes a recovery copy when there are unsaved changes. Called on a timer by the window.</summary>
     public bool Autosave()
     {
@@ -626,7 +637,7 @@ public sealed partial class MainViewModel : ObservableObject
             ProjectFile.Save(ToProject(), path, AppVersion);
             FilePath = path;
             IsDirty = false;
-            StatusMessage = $"Saved {path}";
+            StatusMessage = $"Saved {path}" + DraftNote();
             Store?.ClearRecovery();
             Remember(path);
         }
