@@ -177,7 +177,8 @@ public sealed partial class DesignToolsViewModel : ObservableObject
     {
         if (SelectedTool is null) return;
         ToolResult r;
-        try { r = PremiumFeatures.Run(SelectedTool, InputText, Context(), _main.License); }
+        var tool = SelectedTool; var input = InputText; var ctx = Context();
+        try { r = InputUsage.Run(tool, input, ctx, () => PremiumFeatures.Run(tool, input, ctx, _main.License)); }
         catch (Exception ex) { r = ToolResult.Failed(SelectedTool.Name, Hydraulics.CalcMessage.Error("E-TL-999", "The tool stopped with an internal error: " + ex.Message)); }
         Result = r;
         IsStale = false;

@@ -463,7 +463,9 @@ whole run is one undo. Structure results (HGL, EGL, loss, rim − HGL, check) ar
    them all.
 4. **Edit the input.** It is made of `key = value` lines, then tables under `[Section]` headings. Tables are tab- or
    comma-separated, the first line of a table is its header, and `#` starts a comment. Columns are usually found by
-   their header, so their order is free. The sample comments state the lengths, flows and units.
+   their header, so their order is free. The sample comments state the lengths, flows and units. A key or `[Section]`
+   heading the tool did not use is reported as a warning (W-TL-010, W-TL-011) with the closest name it knows, so a
+   misspelled key such as `slop = 0.02` cannot quietly fall back to the default.
 5. **▶ Run** (F5 or Ctrl+Enter). The result appears as aligned text, and every error, warning and assumption is
    listed under Messages. A part that cannot be computed is reported, never estimated. If you change the input after
    a run, an amber banner warns that the result on screen no longer matches it until you run again.
