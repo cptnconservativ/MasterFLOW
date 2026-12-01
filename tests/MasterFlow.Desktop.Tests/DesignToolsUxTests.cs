@@ -193,12 +193,12 @@ public class ParametersTabTests
         vm.SelectedTool = DesignTools.Find("low-pressure-sewer");
         Assert.Equal("Parameters", vm.ParametersHeader);              // the sample sets every key
         var c = Assert.Single(vm.Parameters, p => p.Name == "C");
-        Assert.Equal("140", c.SampleValue);
-        Assert.Equal("Hazen-Williams", c.Note);
+        Assert.Equal("130", c.SampleValue);
+        Assert.Equal("Hazen-Williams (conservative; new PVC is about 150)", c.Note);
         vm.InputText = string.Join("\n", vm.InputText.Split('\n').Where(l => !l.TrimStart().StartsWith("C =")));
         Assert.Equal("Parameters (1 not set)", vm.ParametersHeader);
         vm.AddMissingParametersCommand.Execute(null);
-        Assert.Contains("# C = 140    # Hazen-Williams", vm.InputText);
+        Assert.Contains("# C = 130    # Hazen-Williams (conservative; new PVC is about 150)", vm.InputText);
         Assert.Equal("Parameters (1 not set)", vm.ParametersHeader);   // still a comment: the default applies until it is uncommented
     }
 }
