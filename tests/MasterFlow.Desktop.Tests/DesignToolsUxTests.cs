@@ -60,3 +60,28 @@ public class DesignToolsUxTests
         Assert.False(vm.IsStale);
     }
 }
+
+/// <summary>Messages are listed errors first with counts, in the tools window and the network window.</summary>
+public class MessageListTests
+{
+    [Fact]
+    public void ToolMessages_AreSortedErrorsFirst_WithCounts()
+    {
+        var vm = new MainViewModel().Tools;
+        vm.SelectedTool = DesignTools.Find("low-pressure-sewer");
+        vm.InputText = vm.InputText.Replace("method = rational", "method = bogus");
+        vm.Run();
+        Assert.Equal(MasterFlow.Hydraulics.MessageSeverity.Error, vm.Messages[0].Severity);
+        var sev = vm.Messages.Select(m => (int)m.Severity).ToList();
+        Assert.Equal(sev.OrderByDescending(x => x), sev);
+        Assert.Matches(@"^\d+ errors? · \d+ warnings? · \d+ notes?$", vm.MessageSummary);
+    }
+
+    [Fact]
+    public void Counts_UseSingularAndPlural()
+    {
+        var m = new[] { MasterFlow.Hydraulics.CalcMessage.Error("E", "x"), MasterFlow.Hydraulics.CalcMessage.Warning("W", "y"), MasterFlow.Hydraulics.CalcMessage.Warning("W", "z") };
+        Assert.Equal("1 error · 2 warnings · 0 notes", DesignToolsViewModel.MessageCounts(m));
+        Assert.Equal("No messages.", DesignToolsViewModel.MessageCounts([]));
+    }
+}

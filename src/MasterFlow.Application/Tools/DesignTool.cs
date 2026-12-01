@@ -167,11 +167,40 @@ public sealed class ToolInput
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
     private readonly Dictionary<string, string> _values = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, List<string[]>> _tables = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _readKeys = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _readSections = new(StringComparer.OrdinalIgnoreCase);
+    private bool _allSectionsRead;
     public List<CalcMessage> Errors { get; } = [];
+
+    /// <summary>The text this input was parsed from.</summary>
+    public string Source { get; private set; } = "";
+
+    // Inputs parsed while a usage check is open (see InputUsage.Track), so a run can tell which keys it never read.
+    private static readonly AsyncLocal<List<ToolInput>?> _tracked = new();
+
+    /// <summary>Starts recording every input parsed on this flow of execution; dispose to stop.</summary>
+    internal static IDisposable Track(List<ToolInput> into)
+    {
+        var previous = _tracked.Value;
+        _tracked.Value = into;
+        return new Restore(() => _tracked.Value = previous);
+    }
+
+    private sealed class Restore(Action undo) : IDisposable { public void Dispose() => undo(); }
+
+    /// <summary>Parameter keys in the input ("Section.key" inside a section), as typed.</summary>
+    public IReadOnlyCollection<string> Keys => _values.Keys;
+    /// <summary>Keys the tool asked for (present or not).</summary>
+    internal IReadOnlyCollection<string> ReadKeys => _readKeys;
+    /// <summary>True when the tool read the section's rows, header or presence, or enumerated every section.</summary>
+    /// <summary>Section names without marking them read (for the usage check).</summary>
+    internal IReadOnlyList<string> SectionNames => _tables.Keys.ToList();
+    internal bool SectionWasRead(string section) => _allSectionsRead || _readSections.Contains(section);
 
     public static ToolInput Parse(string text)
     {
-        var p = new ToolInput();
+        var p = new ToolInput { Source = text ?? "" };
+        if (_tracked.Value is { } tracked) lock (tracked) tracked.Add(p);
         string section = "";
         foreach (var raw in (text ?? "").Replace("\r", "").Split('\n'))
         {
@@ -194,8 +223,8 @@ public sealed class ToolInput
         return p;
     }
 
-    public bool Has(string key) => _values.ContainsKey(key);
-    public string? Text(string key) => _values.TryGetValue(key, out var v) && v.Length > 0 ? v : null;
+    public bool Has(string key) { _readKeys.Add(key); return _values.ContainsKey(key); }
+    public string? Text(string key) { _readKeys.Add(key); return _values.TryGetValue(key, out var v) && v.Length > 0 ? v : null; }
 
     /// <summary>A number parameter; a missing value gives the default, an unreadable one is reported.</summary>
     public double Number(string key, double fallback, string? what = null)
@@ -222,11 +251,11 @@ public sealed class ToolInput
     };
 
     /// <summary>Rows of a table section, header excluded; empty when the section is absent.</summary>
-    public IReadOnlyList<string[]> Rows(string section) => _tables.TryGetValue(section, out var t) && t.Count > 1 ? t.Skip(1).ToList() : [];
-    public IReadOnlyList<string> Header(string section) => _tables.TryGetValue(section, out var t) && t.Count > 0 ? t[0] : [];
-    public bool HasSection(string section) => _tables.ContainsKey(section);
+    public IReadOnlyList<string[]> Rows(string section) { _readSections.Add(section); return _tables.TryGetValue(section, out var t) && t.Count > 1 ? t.Skip(1).ToList() : []; }
+    public IReadOnlyList<string> Header(string section) { _readSections.Add(section); return _tables.TryGetValue(section, out var t) && t.Count > 0 ? t[0] : []; }
+    public bool HasSection(string section) { _readSections.Add(section); return _tables.ContainsKey(section); }
     /// <summary>Section names in the order they first appear.</summary>
-    public IReadOnlyList<string> Sections => _tables.Keys.ToList();
+    public IReadOnlyList<string> Sections { get { _allSectionsRead = true; return _tables.Keys.ToList(); } }
 
     public static bool TryNumber(string? s, out double v)
     {

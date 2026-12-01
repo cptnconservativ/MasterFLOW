@@ -29,7 +29,20 @@ public sealed partial class DesignToolsViewModel : ObservableObject
     [ObservableProperty] private ToolResult? _result;
     [ObservableProperty] private string _resultText = "Choose a tool, edit the input (Sample fills in an example) and press Run.";
     [ObservableProperty] private bool _canApply;
-    public ObservableCollection<string> Messages { get; } = [];
+    /// <summary>The last run's messages, errors first, then warnings, then notes (assumptions and sources).</summary>
+    public ObservableCollection<Hydraulics.CalcMessage> Messages { get; } = [];
+
+    /// <summary>Counts above the message list, e.g. "1 error · 3 warnings · 5 notes"; empty before a run.</summary>
+    public string MessageSummary => Result is null ? "" : MessageCounts(Messages);
+    public bool HasMessages => Messages.Count > 0;
+
+    public static string MessageCounts(IEnumerable<Hydraulics.CalcMessage> messages)
+    {
+        var list = messages.ToList();
+        static string N(int n, string what) => $"{n} {what}{(n == 1 ? "" : "s")}";
+        int e = list.Count(m => m.Severity == Hydraulics.MessageSeverity.Error), w = list.Count(m => m.Severity == Hydraulics.MessageSeverity.Warning);
+        return list.Count == 0 ? "No messages." : $"{N(e, "error")} · {N(w, "warning")} · {N(list.Count - e - w, "note")}";
+    }
 
     public string Description => SelectedTool is null ? "" : (PremiumFeatures.IsPremium(SelectedTool) ? "★ Premium. " : "") + SelectedTool.Description;
 
@@ -139,10 +152,12 @@ public sealed partial class DesignToolsViewModel : ObservableObject
     partial void OnSelectedToolChanged(IDesignTool? oldValue, IDesignTool? newValue)
     {
         if (oldValue is not null) _inputs[oldValue.Id] = InputText;
+        _sampleText = null;
         _switching = true;
         InputText = newValue is null ? "" : _inputs.TryGetValue(newValue.Id, out var t) ? t : newValue.SampleInput(Context());
         _switching = false;
         Result = null; CanApply = false; Messages.Clear(); IsStale = false;
+        OnPropertyChanged(nameof(MessageSummary)); OnPropertyChanged(nameof(HasMessages));
         ResultText = "Press Run (F5 or Ctrl+Enter) to calculate. Sample replaces the input with a worked example.";
         OnPropertyChanged(nameof(Description));
         OnPropertyChanged(nameof(Heading));
@@ -152,8 +167,16 @@ public sealed partial class DesignToolsViewModel : ObservableObject
         if (SelectedListItem?.Tool != newValue) SelectedListItem = ToolList.FirstOrDefault(i => i.Tool is not null && ReferenceEquals(i.Tool, newValue));
     }
 
+    // The selected tool's sample, made once per selection (a sample can read the network, so it is not rebuilt per keystroke).
+    private string? _sampleText;
+    private string SampleText() => _sampleText ??= SelectedTool?.SampleInput(Context()) ?? "";
+
+    /// <summary>True while the input is the tool's worked example, unchanged: the window shows a banner and a run is marked in its report.</summary>
+    public bool IsSampleInput => SelectedTool is not null && SampleInputCheck.IsSample(InputText, SampleText());
+
     partial void OnInputTextChanged(string value)
     {
+        OnPropertyChanged(nameof(IsSampleInput));
         if (_switching || SelectedTool is null) return;
         _inputs[SelectedTool.Id] = value;
         if (Result is not null) IsStale = true;
@@ -169,6 +192,7 @@ public sealed partial class DesignToolsViewModel : ObservableObject
         if (!string.IsNullOrWhiteSpace(InputText) && InputText.Trim() != sample.Trim() && _main.Dialogs is { } d
             && !await d.ConfirmDiscardAsync($"Replace your {SelectedTool.Name} input with the worked example? Your edits will be lost."))
             return;
+        _sampleText = sample;
         InputText = sample;
     }
 
@@ -177,13 +201,16 @@ public sealed partial class DesignToolsViewModel : ObservableObject
     {
         if (SelectedTool is null) return;
         ToolResult r;
-        try { r = PremiumFeatures.Run(SelectedTool, InputText, Context(), _main.License); }
+        var tool = SelectedTool; var input = InputText; var ctx = Context();
+        try { r = InputUsage.Run(tool, input, ctx, () => PremiumFeatures.Run(tool, input, ctx, _main.License)); }
         catch (Exception ex) { r = ToolResult.Failed(SelectedTool.Name, Hydraulics.CalcMessage.Error("E-TL-999", "The tool stopped with an internal error: " + ex.Message)); }
+        r = SampleInputCheck.Mark(r, InputText, SampleText());
         Result = r;
         IsStale = false;
         ResultText = DesignTools.ToText(r);
         Messages.Clear();
-        foreach (var m in r.Messages) Messages.Add($"{m.Severity} [{m.Code}] {m.Text}");
+        foreach (var m in r.Messages.OrderByDescending(m => m.Severity)) Messages.Add(m);   // stable: keeps the tool's order within a severity
+        OnPropertyChanged(nameof(MessageSummary)); OnPropertyChanged(nameof(HasMessages));
         CanApply = r.UpdatedNetwork is not null && _main.SelectedNetwork is not null;
         _main.StatusMessage = r.Succeeded ? $"{SelectedTool.Name}: done." + (CanApply ? " " + r.UpdateDescription + " Press Apply to network to use it." : "")
                                           : $"{SelectedTool.Name}: {r.Messages.Count(m => m.Severity == Hydraulics.MessageSeverity.Error)} error(s); see Messages.";
@@ -267,5 +294,6 @@ public sealed partial class DesignToolsViewModel : ObservableObject
         InputText = SelectedTool is null ? "" : _inputs.TryGetValue(SelectedTool.Id, out var t) ? t : "";
         _switching = false;
         Result = null; CanApply = false; Messages.Clear(); IsStale = false;
+        OnPropertyChanged(nameof(MessageSummary)); OnPropertyChanged(nameof(HasMessages));
     }
 }
