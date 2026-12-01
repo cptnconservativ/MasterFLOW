@@ -98,12 +98,46 @@
           </Border>
         </StackPanel>
         <Grid ColumnDefinitions="*,4,1.3*">
-          <DockPanel Grid.Column="0">
-            <TextBlock DockPanel.Dock="Top" Text="INPUT" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource MfAccent}"/>
-            <TextBlock DockPanel.Dock="Top" Text="key = value lines; tables under [Section] headings, tab- or comma-separated; # starts a comment" FontSize="11" Opacity="0.65" TextWrapping="Wrap" Margin="0,0,0,4"/>
-            <TextBox AutomationProperties.Name="Tool input" Text="{Binding Tools.InputText}" AcceptsReturn="True" AcceptsTab="True" TextWrapping="NoWrap"
-                     FontFamily="Consolas,Menlo,monospace" FontSize="12"/>
-          </DockPanel>
+          <TabControl Grid.Column="0" Padding="0">
+            <TabItem Header="Input" FontSize="13">
+              <DockPanel>
+                <TextBlock DockPanel.Dock="Top" Text="key = value lines; tables under [Section] headings, tab- or comma-separated; # starts a comment" FontSize="11" Opacity="0.65" TextWrapping="Wrap" Margin="0,4"/>
+                <TextBox AutomationProperties.Name="Tool input" Text="{Binding Tools.InputText}" AcceptsReturn="True" AcceptsTab="True" TextWrapping="NoWrap"
+                         FontFamily="Consolas,Menlo,monospace" FontSize="12"/>
+              </DockPanel>
+            </TabItem>
+            <TabItem Header="{Binding Tools.ParametersHeader}" FontSize="13">
+              <DockPanel>
+                <DockPanel DockPanel.Dock="Top" Margin="0,4">
+                  <Button DockPanel.Dock="Right" Content="Add missing keys as comments" Command="{Binding Tools.AddMissingParametersCommand}"
+                          ToolTip.Tip="Appends every key your input leaves out, commented out with the sample's value and note; nothing changes until you remove the #"/>
+                  <TextBlock Text="Every input the tool reads, from its worked example. Blank 'Yours' = the tool's default applies." TextWrapping="Wrap" FontSize="11" Opacity="0.7" VerticalAlignment="Center"/>
+                </DockPanel>
+                <Grid DockPanel.Dock="Top" ColumnDefinitions="200,110,110,*" Margin="0,2">
+                  <TextBlock Grid.Column="0" Text="Key" FontWeight="SemiBold" FontSize="11"/>
+                  <TextBlock Grid.Column="1" Text="Sample" FontWeight="SemiBold" FontSize="11"/>
+                  <TextBlock Grid.Column="2" Text="Yours" FontWeight="SemiBold" FontSize="11"/>
+                  <TextBlock Grid.Column="3" Text="Note (units, source)" FontWeight="SemiBold" FontSize="11"/>
+                </Grid>
+                <ScrollViewer>
+                  <ItemsControl ItemsSource="{Binding Tools.Parameters}" AutomationProperties.Name="Tool parameters">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:DesignToolsViewModel+ParameterRow">
+                        <Border BorderBrush="{DynamicResource MfRule}" BorderThickness="0,0,0,1" Padding="0,2">
+                          <Grid ColumnDefinitions="200,110,110,*">
+                            <SelectableTextBlock Grid.Column="0" Text="{Binding Name}" FontFamily="Consolas,Menlo,monospace" FontSize="12" TextWrapping="Wrap"/>
+                            <SelectableTextBlock Grid.Column="1" Text="{Binding SampleValue}" FontSize="12" Opacity="0.7" TextWrapping="Wrap"/>
+                            <SelectableTextBlock Grid.Column="2" Text="{Binding YourValue}" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                            <SelectableTextBlock Grid.Column="3" Text="{Binding Note}" FontSize="11" Opacity="0.8" TextWrapping="Wrap"/>
+                          </Grid>
+                        </Border>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </ScrollViewer>
+              </DockPanel>
+            </TabItem>
+          </TabControl>
           <GridSplitter Grid.Column="1" ResizeDirection="Columns"/>
           <DockPanel Grid.Column="2">
             <TextBlock DockPanel.Dock="Top" Text="RESULT" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource MfAccent}" Margin="6,0,0,4"/>
