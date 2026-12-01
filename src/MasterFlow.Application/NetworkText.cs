@@ -16,7 +16,7 @@ public static class NetworkText
     public static string SizeUnit(UnitSystem u) => u == UnitSystem.SI ? "mm" : "in";
 
     public static string PipeHeader(UnitSystem u) =>
-        $"Pipe\tFrom (upstream)\tTo (downstream)\tShape\tSize/rise ({SizeUnit(u)})\tSpan ({SizeUnit(u)})\tLength\tInvert up\tInvert down\tn\tQ ({UnitConstants.For(u).Discharge})\tQ minor";
+        $"Pipe\tFrom (upstream)\tTo (downstream)\tShape\tSize/rise ({SizeUnit(u)})\tSpan ({SizeUnit(u)})\tLength\tInvert up\tInvert down\tn\tQ ({UnitConstants.For(u).Discharge})\tQ minor\tMaterial";
     public const string StructureHeader = "Structure\tType\tRim\tLoss method\tK\tInflow Q\tMinor inflow Q";
 
     public static string FormatPipes(StormNetwork n)
@@ -24,8 +24,12 @@ public static class NetworkText
         var sb = new StringBuilder(PipeHeader(n.Units)).Append('\n');
         double k = SizeToBase(n.Units);
         foreach (var p in n.Pipes)
+        {
             sb.Append(string.Join('\t', p.Name, p.From, p.To, p.Shape, N(p.Rise / k), p.Shape == NetworkPipeShape.Elliptical ? N(p.Span / k) : "",
-                N(p.Length), N(p.UpstreamInvert), N(p.DownstreamInvert), N(p.ManningN), N(p.Discharge), N(p.MinorDischarge))).Append('\n');
+                N(p.Length), N(p.UpstreamInvert), N(p.DownstreamInvert), N(p.ManningN), N(p.Discharge), N(p.MinorDischarge)));
+            if (p.Material.Length > 0) sb.Append('\t').Append(p.Material);
+            sb.Append('\n');
+        }
         return sb.ToString().TrimEnd('\n');
     }
 
@@ -75,6 +79,7 @@ public static class NetworkText
                 Name = c[0], From = c[1], To = c[2], Shape = shape, Rise = rise, Span = span, Length = Get(6, "length"),
                 UpstreamInvert = Get(7, "upstream invert"), DownstreamInvert = Get(8, "downstream invert"), ManningN = Get(9, "n"), Discharge = Get(10, "Q", required: false),
                 MinorDischarge = c.Length > 11 ? Get(11, "minor Q", required: false) : double.NaN,
+                Material = c.Length > 12 ? PipeMaterials.Normalize(c[12]) : "",
             });
         }
         return (list, errs);

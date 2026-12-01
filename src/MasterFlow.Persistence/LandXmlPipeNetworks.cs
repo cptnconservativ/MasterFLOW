@@ -13,7 +13,7 @@ namespace MasterFlow.Persistence;
 public sealed record LandXmlPipe(
     string Network, string Name, string StartStructure, string EndStructure, NetworkPipeShape Shape,
     double Rise, double Span, double? Length, double? StartInvert, double? EndInvert, string Material, string Description,
-    bool Reversed = false)
+    bool Reversed = false, double? Mannings = null)
 {
     /// <summary>(start invert − end invert) / length; null when any of them is missing or the length is not positive.</summary>
     public double? Slope => StartInvert is { } a && EndInvert is { } b && Length is { } l && l > 0 ? (a - b) / l : null;
@@ -124,7 +124,10 @@ public static class LandXmlPipeNetworks
 
                 double? up = invertsByPipe.TryGetValue((from, name), out var a) ? a : null;
                 double? down = invertsByPipe.TryGetValue((to, name), out var b) ? b : null;
-                netPipes.Add(new LandXmlPipe(netName, name, from, to, shape, rise, span, Num(p, "length"), up, down, material, (string?)p.Attribute("desc") ?? ""));
+                if (material.Length == 0) material = (string?)p.Attribute("material") ?? "";
+                var shapeEl = Kid(p, "CircPipe") ?? Kid(p, "ElliPipe") ?? Kid(p, "EllipPipe");
+                double? n = shapeEl is not null && Num(shapeEl, "mannings") is { } nn && nn > 0 && nn < 0.1 ? nn : null;
+                netPipes.Add(new LandXmlPipe(netName, name, from, to, shape, rise, span, Num(p, "length"), up, down, material, (string?)p.Attribute("desc") ?? "", Mannings: n));
             }
 
             var o = PipeFlowDirection.Orient(netPipes.Select(x => new PipeFlowDirection.Link(x.Name, x.StartStructure, x.EndStructure, x.StartInvert ?? double.NaN, x.EndInvert ?? double.NaN)).ToList(), allPipes: true);

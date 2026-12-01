@@ -71,18 +71,21 @@ public class SingleInstanceTests
         using var other = StartLongRunningProcess();
         try
         {
-            var store = new UserDataStore(dir);
-            Assert.True(store.WriteRecovery(Sample("Other window's work"), null, "test"));
+            var theirs = new UserDataStore(dir);
+            Assert.True(theirs.WriteRecovery(Sample("Other window's work"), null, "test"));
             // Pretend the copy was written by the other (still running) process.
-            var infoPath = Path.Combine(dir, "recovery.json");
-            var info = new UserDataStore.Recovery(null, DateTimeOffset.UtcNow, Path.Combine(dir, "recovery" + ProjectFile.Extension), other.Id, other.StartTime.ToUniversalTime());
+            var infoPath = Path.ChangeExtension(theirs.RecoveryFile, ".json");
+            var info = new UserDataStore.Recovery(null, DateTimeOffset.UtcNow, theirs.RecoveryFile, other.Id, other.StartTime.ToUniversalTime());
             File.WriteAllText(infoPath, JsonSerializer.Serialize(info, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase }));
 
+            var store = new UserDataStore(dir);                      // this window
             Assert.Null(store.FindRecovery());                       // not offered as crash debris
             store.ClearRecovery();                                   // closing this window...
             Assert.True(File.Exists(infoPath));                      // ...leaves the other window's copy alone
-            Assert.False(store.WriteRecovery(Sample("Mine"), null, "test")); // and autosave does not overwrite it
-            Assert.Contains("Other window's work", store.LoadRecovery().Calculations.Select(c => c.Title));
+            Assert.True(store.WriteRecovery(Sample("Mine"), null, "test")); // autosave writes this window's own copy
+            Assert.Contains("Other window's work", ProjectFile.Load(theirs.RecoveryFile).Calculations.Select(c => c.Title)); // theirs untouched
+            Assert.Contains("Mine", store.LoadRecovery().Calculations.Select(c => c.Title));
+            store.ClearRecovery();
 
             other.Kill();
             other.WaitForExit();
@@ -119,10 +122,16 @@ public class SingleInstanceTests
         var dir = TempDir();
         try
         {
-            var store = new UserDataStore(dir);
-            store.WriteRecovery(Sample("Old"), null, "test");
+            // A copy left by 0.13 and earlier: one recovery.mfproj with recovery.json, no owner process.
+            Directory.CreateDirectory(dir);
+            File.WriteAllText(Path.Combine(dir, "recovery" + ProjectFile.Extension), ProjectFile.Serialize(Sample("Old")));
             File.WriteAllText(Path.Combine(dir, "recovery.json"), """{ "originalPath": null, "savedUtc": "2026-11-18T10:00:00+00:00", "recoveryFile": "x" }""");
+            var store = new UserDataStore(dir);
             Assert.NotNull(store.FindRecovery());
+            Assert.Equal("Old", store.LoadRecovery().Calculations.Single().Title);
+            store.WriteRecovery(Sample("New session"), null, "test");
+            store.ClearRecovery();                                   // a save or close in the new session
+            Assert.Equal("Old", store.LoadRecovery().Calculations.Single().Title);   // the old copy is still there
         }
         finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
     }

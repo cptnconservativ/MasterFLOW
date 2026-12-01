@@ -20,7 +20,7 @@ public class DetentionRoutingValidationTests
 
     private static double Inflow(double t) => t <= 0 || t >= 90 ? 0 : t <= 30 ? 120 * t / 30 : 120 * (90 - t) / 60;
 
-    private const string ValidationInput = """
+    internal const string ValidationInput = """
         inflow = hydrograph
         allowable Q100 = 120
         top of berm = 107

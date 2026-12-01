@@ -39,6 +39,12 @@ public sealed partial class NetworkViewModel : ObservableObject
     /// <summary>Raised after any edit, so the project can be marked changed.</summary>
     public event EventHandler? Edited;
 
+    /// <summary>Goes up by one with every edit of the network's inputs (text, criteria, units, stations or an applied tool
+    /// change), so a design-tool result can tell whether the network changed since it ran.</summary>
+    public long InputVersion { get; private set; }
+
+    private void RaiseEdited() { InputVersion++; Edited?.Invoke(this, EventArgs.Empty); }
+
     [ObservableProperty] private string _name = "Storm network";
     [ObservableProperty] private UnitSystem _units = UnitSystem.USCustomary;
     [ObservableProperty] private string _pipesText = "";
@@ -138,7 +144,7 @@ public sealed partial class NetworkViewModel : ObservableObject
         if (e.PropertyName is nameof(Result) or nameof(Status) or nameof(SelectedPath) or nameof(Profile) or nameof(PipesHeader) or nameof(StructuresHeader)
             or nameof(LengthUnit) or nameof(VelocityUnit) or nameof(SizeUnit) or nameof(IsElevationTailwater) or nameof(PipeColumns) or nameof(StructureColumns) or nameof(PipeHeaderCells) or nameof(StructureHeaderCells)
             or nameof(CriteriaSummary) or nameof(HasResult) or nameof(CanUndoSizing) or nameof(MessagesHeader)) return;
-        Edited?.Invoke(this, EventArgs.Empty);
+        RaiseEdited();
     }
 
     // ------------------------------------------------------------ model mapping
@@ -155,9 +161,10 @@ public sealed partial class NetworkViewModel : ObservableObject
         _loading = true;
         string S(double? v) => v is { } x && double.IsFinite(x) ? x.ToString("0.######", Inv) : "";
         Name = n.Name; Units = n.Units;
-        PipesText = NetworkText.FormatPipes(n);
+        // An unfinished table comes back exactly as it was typed (the draft), not just its readable rows.
+        PipesText = n.PipesDraft ?? NetworkText.FormatPipes(n);
         _structures = n.Structures;
-        StructuresText = NetworkText.FormatStructures(n);
+        StructuresText = n.StructuresDraft ?? NetworkText.FormatStructures(n);
         Tailwater = n.Tailwater; TailwaterElevation = S(n.TailwaterElevation); DefaultJunctionK = S(n.DefaultJunctionK); MinorStormName = n.MinorStormName;
         var c = n.Criteria;
         HglBelowRim = S(c.HglBelowRim); EglBelowRim = S(c.EglBelowRim); MinVelocity = S(c.MinVelocity); MaxVelocity = S(c.MaxVelocity);
@@ -194,11 +201,22 @@ public sealed partial class NetworkViewModel : ObservableObject
             Tailwater = Tailwater, TailwaterElevation = Opt(TailwaterElevation, "Tailwater elevation", errs),
             DefaultJunctionK = Opt(DefaultJunctionK, "Default K", errs) ?? 0.5, Criteria = crit,
             MinorStormName = string.IsNullOrWhiteSpace(MinorStormName) ? "minor storm" : MinorStormName.Trim(),
+            // Rows that cannot be read are never dropped silently: the typed text goes with the model as a draft.
+            PipesDraft = pe.Count > 0 ? PipesText : null,
+            StructuresDraft = se.Count > 0 ? StructuresText : null,
         };
         return (n, errs);
     }
 
     public StormNetwork ToModel() => BuildModel().Network;
+
+    /// <summary>The unreadable pipe and structure rows (e.g. "Pipes: Line 3: 11 columns expected …"); empty when the tables read cleanly.</summary>
+    public IReadOnlyList<string> UnfinishedRows()
+    {
+        var (_, pe) = NetworkText.ParsePipes(PipesText, Units);
+        var (_, se) = NetworkText.ParseStructures(StructuresText, _structures);
+        return [.. pe.Select(e => "Pipes: " + e), .. se.Select(e => "Structures: " + e)];
+    }
 
     // ------------------------------------------------------------ commands
 
@@ -303,7 +321,7 @@ public sealed partial class NetworkViewModel : ObservableObject
         Load(n with { Name = Name });
         Solve();
         Status = status + " " + Status;
-        Edited?.Invoke(this, EventArgs.Empty);
+        RaiseEdited();
     }
 
     [RelayCommand]
@@ -329,7 +347,7 @@ public sealed partial class NetworkViewModel : ObservableObject
             count++;
             return s with { Alignment = so.Alignment, Station = so.Station, Offset = so.Offset };
         }).ToList();
-        if (count > 0) { Edited?.Invoke(this, EventArgs.Empty); Result = null; }
+        if (count > 0) { RaiseEdited(); Result = null; }
         return count;
     }
 

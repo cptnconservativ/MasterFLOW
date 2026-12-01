@@ -68,7 +68,13 @@ public sealed partial class DetentionTool : IDesignTool
         Emergency spillway	spillway	105.0	20	4	2.6
         """;
 
-    private sealed record Storm(string Label, int? Year, IReadOnlyList<double> Inflow, double PeakInflow, double? DurationMin, Pond.RouteResult Result, List<RouteStep> Steps);
+    /// <param name="PeakInflow">Peak inflow of the routed storm that governs the pond stage (critical duration).</param>
+    /// <param name="MaxInflow">Largest unattenuated inflow of this return period (no pond storage): the Td = tc storm for the
+    /// modified rational method, the entered peak for a hydrograph. Governs the emergency spillway, inlet protection and
+    /// trickle channel; it can be much larger than <paramref name="PeakInflow"/>.</param>
+    /// <param name="MaxInflowBasis">Where <paramref name="MaxInflow"/> comes from, for the report.</param>
+    private sealed record Storm(string Label, int? Year, IReadOnlyList<double> Inflow, double PeakInflow, double? DurationMin, Pond.RouteResult Result, List<RouteStep> Steps,
+        double MaxInflow, string MaxInflowBasis);
 
     public ToolResult Run(string input, DesignToolContext context)
     {
@@ -175,14 +181,17 @@ public sealed partial class DetentionTool : IDesignTool
         if (s100 is { Result.Overtopped: false } r100)
         {
             double wse100 = r100.Result.PeakWse;
+            string spillBasis = "";
             if (spillways.Count > 0)
             {
-                spillQ = p.OptionalNumber("spillway design Q") ?? r100.PeakInflow;
+                double? entered = p.OptionalNumber("spillway design Q");
+                spillQ = entered ?? r100.MaxInflow;
+                spillBasis = entered is not null ? "entered spillway design Q" : r100.MaxInflowBasis + ", principal outlet blocked";
                 spillWse = SpillwayWse(pond, spillQ.Value);
             }
             double governing = Math.Max(wse100, spillWse ?? double.NegativeInfinity), required = governing + 1;
             string basis = spillWse is { } sw
-                ? $"1 ft above the greater of the routed 100-yr WSE {wse100:F2} and the spillway WSE {sw:F2} at {spillQ:G4} cfs → top ≥ {required:F2}"
+                ? $"1 ft above the greater of the routed 100-yr WSE {wse100:F2} and the spillway WSE {sw:F2} at {spillQ:F2} cfs ({spillBasis}) → top ≥ {required:F2}"
                 : $"1 ft above the routed 100-yr WSE {wse100:F2} → top ≥ {required:F2}";
             if (berm is { } bm)
             {
@@ -195,7 +204,15 @@ public sealed partial class DetentionTool : IDesignTool
                 Check("Freeboard", basis, null, "NOT CHECKED (enter top of berm)", "§4.10.3(2), §4.10.4(4)");
                 msgs.Add(CalcMessage.Info("I-DT-003", $"Enter top of berm to check freeboard; required top of berm {required:F2}."));
             }
-            if (spillways.Count > 0) msgs.Add(CalcMessage.Info("I-DT-005", $"Emergency spillway design flow {spillQ:G4} cfs (default: the 100-yr peak inflow, i.e. principal outlet blocked; set spillway design Q to change). The spillway alone passes it at {spillWse:F2}."));
+            if (spillways.Count > 0)
+            {
+                string governs = r100.DurationMin is double dg ? $" (Td {dg:G4} min)" : "";
+                string note = p.OptionalNumber("spillway design Q") is null
+                    ? $"Default: the largest unattenuated 100-yr inflow, which can exceed the {r100.PeakInflow:F2} cfs peak of the storm that governs the pond stage{governs}; set spillway design Q to change."
+                    : $"The default would be {r100.MaxInflow:F2} cfs ({r100.MaxInflowBasis}).";
+                msgs.Add(CalcMessage.Info("I-DT-005", $"Emergency spillway design flow {spillQ:F2} cfs: {spillBasis}. The spillway alone passes it at {spillWse:F2}. {note}"));
+                msgs.Add(CalcMessage.Info("I-DT-012", "IDCM §4.10.4(4) requires 1 ft above the emergency spillway water surface but does not state the spillway design flow; MasterFlow uses the 100-yr peak inflow with no pond storage and the principal outlet blocked (conservative; accepted by the reviewing engineer, D-932). Enter spillway design Q to use another flow. A spillway is optional; without one, freeboard is 1 ft above the routed 100-yr WSE."));
+            }
             if (spillways.Count > 0 && r100.Result.PeakSpillway > 1e-6) msgs.Add(CalcMessage.Info("I-DT-006", $"The emergency spillway flows during the routed 100-yr storm (peak {r100.Result.PeakSpillway:F2} cfs)."));
 
             double drain = r100.Result.DrainHours;
@@ -203,11 +220,13 @@ public sealed partial class DetentionTool : IDesignTool
             if (double.IsNaN(drain)) msgs.Add(CalcMessage.Warning("W-DT-002", "The pond does not drain within 7 days after the 100-yr storm (is the lowest outlet above the pond bottom?). IDCM §4.10.5 requires drain in 72 h."));
             else if (drain > 72) msgs.Add(CalcMessage.Warning("W-DT-003", $"Drain time after the 100-yr storm is {drain:F1} h, more than the 72 h allowed (§4.10.5)."));
 
-            double trickleReq = 0.02 * r100.PeakInflow;
+            // §4.10.4(3) "2 % of the 100-yr design storm event inflow to the pond": the largest 100-yr inflow (no storage).
+            double trickleReq = 0.02 * r100.MaxInflow;
+            string trickleText = $"≥ 2 % of the 100-yr peak inflow ({r100.MaxInflow:F2} cfs, no pond storage) = {trickleReq:F2} cfs, slope ≥ 0.2 %";
             if (p.OptionalNumber("trickle capacity") is { } tcap)
-                Check("Trickle channel capacity", $"≥ 2 % of the 100-yr peak inflow = {trickleReq:F2} cfs, slope ≥ 0.2 %", tcap, tcap >= trickleReq - 1e-9 ? "OK" : "FAILS", "§4.10.4(3)");
-            else Check("Trickle channel capacity", $"≥ 2 % of the 100-yr peak inflow = {trickleReq:F2} cfs, slope ≥ 0.2 %", null, "NOT CHECKED (enter trickle capacity)", "§4.10.4(3)");
-            msgs.Add(CalcMessage.Info("I-DT-001", $"Inlet protection is designed for the inflow with no pond storage (§4.10.4(5)): 100-yr peak inflow {r100.PeakInflow:F2} cfs."));
+                Check("Trickle channel capacity", trickleText, tcap, tcap >= trickleReq - 1e-9 ? "OK" : "FAILS", "§4.10.4(3)");
+            else Check("Trickle channel capacity", trickleText, null, "NOT CHECKED (enter trickle capacity)", "§4.10.4(3)");
+            msgs.Add(CalcMessage.Info("I-DT-001", $"Inlet protection is designed for the inflow with no pond storage (§4.10.4(5)): {r100.MaxInflow:F2} cfs ({r100.MaxInflowBasis})."));
         }
 
         if (pond.Barrel is { } pipe)
@@ -296,12 +315,13 @@ public sealed partial class DetentionTool : IDesignTool
         {
             double c = p.Number($"C{storm}", double.NaN);
             if (!(c > 0 && c <= 1)) { msgs.Add(CalcMessage.Error("E-DT-010", $"C{storm} must be between 0 and 1.")); continue; }
-            Pond.RouteResult? best = null; double bestTd = 0, bestQ = 0; List<double>? bestHyd = null;
+            Pond.RouteResult? best = null; double bestTd = 0, bestQ = 0, maxQ = 0, maxTd = tc; List<double>? bestHyd = null;
             var durations = new SortedSet<double> { tc };
             for (double d = 5 * Math.Ceiling(tc / 5); d <= 180; d += 5) durations.Add(d);
             foreach (double td in durations)
             {
                 double q = c * RapidCityRational.Intensity(storm, td) * area;
+                if (q > maxQ) { maxQ = q; maxTd = td; }
                 int n = (int)Math.Round((td + tc) * 60 / dt);
                 var hyd = Enumerable.Range(0, n + 1).Select(k =>
                 {
@@ -317,7 +337,8 @@ public sealed partial class DetentionTool : IDesignTool
             best = pond.Route(bestHyd, dt, steps: steps);
             if (best.Overtopped)
                 msgs.Add(CalcMessage.Error("E-DT-011", $"{storm}-yr: the pond fills above the top stage ({pond.Top:F2}) for a {bestTd:F0}-min storm. Extend the stage–storage table or enlarge the outlets."));
-            storms.Add(new Storm($"{storm}-yr", storm, bestHyd, bestQ, bestTd, best, steps));
+            storms.Add(new Storm($"{storm}-yr", storm, bestHyd, bestQ, bestTd, best, steps, maxQ,
+                $"{storm}-yr peak inflow with no pond storage, modified rational Td = {maxTd:G4} min ({maxTd:G4}-min storm): {c:G3} × {RapidCityRational.Intensity(storm, maxTd):F2} in/h × {area:G4} ac"));
         }
     }
 
@@ -358,15 +379,15 @@ public sealed partial class DetentionTool : IDesignTool
             if (pts[^1].Item2 > 0.05 * pts.Max(x => x.Item2))
                 msgs.Add(CalcMessage.Warning("W-DT-014", $"{label}: the hydrograph ends at {pts[^1].Item2:G4} cfs, more than 5 % of its peak; inflow is taken to stop at {pts[^1].Item1:G6} min. Extend the table through the recession."));
             if (pts[0].Item1 > 0) msgs.Add(CalcMessage.Info("I-DT-009", $"{label}: the hydrograph starts at {pts[0].Item1:G6} min; inflow rises linearly from 0 at t = 0."));
-            var hyd = Hydrograph.Resample(pts, dtMin);
-            double v0 = Hydrograph.Volume(pts), v1 = Hydrograph.Volume(hyd, dtMin * 60);
-            if (Math.Abs(v1 - v0) > 0.01 * v0)
-                msgs.Add(CalcMessage.Warning("W-DT-015", $"{label}: resampling to {dtMin:G3}-min steps changes the inflow volume by {(v1 - v0) / v0:P1}; use a time step that falls on the table's times."));
+            var inflow = Hydrograph.Sample(pts, dtMin);
+            var hyd = inflow.Ordinates;
+            if (hyd.Max() < inflow.Peak * 0.99)
+                msgs.Add(CalcMessage.Info("I-DT-011", $"{label}: the entered peak {inflow.Peak:G4} cfs at {inflow.PeakTimeMin:G6} min falls between {dtMin:G3}-min routing steps; the hydrograph table shows the flow at each step, and the routing uses the entered volume in every step ({inflow.Volume:F0} ft³ in total)."));
             var steps = new List<RouteStep>();
-            var rr = pond.Route(hyd, dtMin * 60, steps: steps);
+            var rr = pond.Route(inflow, dtMin * 60, steps: steps);
             if (rr.Overtopped)
                 msgs.Add(CalcMessage.Error("E-DT-011", $"{label}: the pond fills above the top stage ({pond.Top:F2}). Extend the stage–storage table or enlarge the outlets."));
-            storms.Add(new Storm(label, year, hyd, pts.Max(x => x.Item2), null, rr, steps));
+            storms.Add(new Storm(label, year, hyd, inflow.Peak, null, rr, steps, inflow.Peak, $"{label} peak of the entered inflow hydrograph ({inflow.Peak:G4} cfs at {inflow.PeakTimeMin:G6} min), no pond storage"));
         }
         if (storms.Count > 0 && !storms.Any(s => s.Year is not null))
             msgs.Add(CalcMessage.Info("I-DT-010", "Name hydrograph columns like \"100-yr (cfs)\" so each can be checked against its allowable Q."));
@@ -396,17 +417,18 @@ public sealed partial class DetentionTool : IDesignTool
         if (pond.Barrel is { } bb) sHead.Add($"{bb.Name} capacity (cfs)");
 
         var rows = storms.Select(s => (IReadOnlyList<object?>)(s.Result.Overtopped
-            ? [s.Label, s.DurationMin, s.PeakInflow, null, null, null, null, null, null, "overtops"]
+            ? [s.Label, s.DurationMin, s.PeakInflow, null, null, null, null, null, null, "overtops", s.MaxInflow]
             : [s.Label, s.DurationMin, s.PeakInflow, s.Result.PeakOutflow, s.Result.PeakWse, s.Result.PeakStorage / Ft3PerAcFt, s.Result.TimeOfPeakOutflow / 60,
-               s.Result.PeakSpillway, s.Result.DrainHours, s.PeakInflow > 0 ? $"{1 - s.Result.PeakOutflow / s.PeakInflow:P0}" : ""])).ToList();
+               s.Result.PeakSpillway, s.Result.DrainHours, s.PeakInflow > 0 ? $"{1 - s.Result.PeakOutflow / s.PeakInflow:P0}" : "", s.MaxInflow])).ToList();
         string inflowNote = rational
             ? $"Modified rational inflow: Q = C·i(Td)·A for storm durations Td from tc ({tc:G4} min) to 180 min; rises over tc, holds to Td, falls over tc. i from IDCM Table 4-2. The critical duration gives the highest water level."
-            : "Inflow hydrographs as entered, resampled to the routing step by linear interpolation.";
+            : "Inflow hydrographs as entered. The tables show the flow at each routing step (linear interpolation); the routing uses the entered hydrograph's exact volume within each step, so the routed volume and timing match the table even when its times fall between steps.";
         var tables = new List<ToolTable>
         {
-            new("Routing results", ["Storm", "Critical duration (min)", "Peak inflow (cfs)", "Peak outflow (cfs)", "Peak WSE (ft)", "Storage used (ac-ft)", "Time of peak outflow (min)", "Peak spillway flow (cfs)", "Drain time (h)", "Peak reduction"], rows,
+            new("Routing results", ["Storm", "Critical duration (min)", "Peak inflow (cfs)", "Peak outflow (cfs)", "Peak WSE (ft)", "Storage used (ac-ft)", "Time of peak outflow (min)", "Peak spillway flow (cfs)", "Drain time (h)", "Peak reduction", "Max inflow, no storage (cfs)"], rows,
             [
                 inflowNote,
+                "Max inflow, no storage: the largest unattenuated inflow of the return period (modified rational Td = tc, or the entered peak). It sets the default emergency spillway design flow, the inlet protection flow and the trickle channel capacity.",
                 $"Storage-indication (modified Puls, level-pool) routing: 2S₂/Δt + O₂ = I₁ + I₂ + 2S₁/Δt − O₁, Δt = {(storms.Count > 0 && storms[0].Steps.Count > 1 ? storms[0].Steps[1].TimeMin : 1):G3} min, pond empty at t = 0. Drain time is from the end of inflow to 0.1 % of the peak storage.",
             ]),
             new("Criteria checks (Rapid City IDCM 2012 §4.10)", ["Item", "Requirement", "Value", "Result", "Reference"], checks),
