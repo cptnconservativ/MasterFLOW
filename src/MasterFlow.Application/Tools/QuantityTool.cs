@@ -156,15 +156,22 @@ public sealed class QuantityTool : IDesignTool
         var qty = new Dictionary<string, (string Unit, double Qty)>(StringComparer.OrdinalIgnoreCase);
         void Q(string item, string unit, double v) { var k = qty.GetValueOrDefault(item); qty[item] = (unit, k.Qty + v); }
         var pipes = new List<PipeTakeoff>();
+        var assumed = new List<string>();
         double exT = 0, bedT = 0, bfT = 0;
         foreach (var x in net.Pipes)
         {
             if (rims.GetValueOrDefault(x.From) is not { } r1 || rims.GetValueOrDefault(x.To) is not { } r2)
             { msgs.Add(CalcMessage.Warning("W-QT-001", $"Pipe {x.Name}: a rim is missing at {x.From} or {x.To}; trench quantities skipped for it (pipe length still counted).")); }
             double size = Math.Round(x.Rise * toSize);   // nearest inch or millimetre
-            // PVC only where IDCM allows it (18 in. / 450 mm and smaller) and the n says plastic; otherwise RCP.
-            string material = size <= (us ? 18 : 450) && x.ManningN < 0.013 ? "PVC" : "RCP";
-            string pipeItem = x.Shape == NetworkPipeShape.Elliptical ? $"Pipe {size} x {Math.Round(x.Span * toSize)} {sizeU} RCP elliptical" : $"Pipe {size} {sizeU} {material}";
+            // An explicit material (LandXML, the pipes table) is used as given. Without one: PVC only where IDCM allows it
+            // (18 in. / 450 mm and smaller) and the n says plastic; otherwise RCP. That assumption is disclosed below.
+            string material = PipeMaterials.Normalize(x.Material);
+            if (material.Length == 0)
+            {
+                material = x.Shape == NetworkPipeShape.Elliptical ? "RCP" : size <= (us ? 18 : 450) && x.ManningN < 0.013 ? "PVC" : "RCP";
+                assumed.Add($"{x.Name} ({material}, n {x.ManningN:G3})");
+            }
+            string pipeItem = x.Shape == NetworkPipeShape.Elliptical ? $"Pipe {size} x {Math.Round(x.Span * toSize)} {sizeU} {material} elliptical" : $"Pipe {size} {sizeU} {material}";
             Q(pipeItem, len, x.Length);
             double wall = o.Wall ?? x.Rise / 12 + (us ? 1.0 / 12 : 0.025);
             double od = x.Span + 2 * wall, odH = x.Rise + 2 * wall, width = od + o.SideClearance;
@@ -181,6 +188,9 @@ public sealed class QuantityTool : IDesignTool
             else pipes.Add(new(x, pipeItem, wall, od, width, null, null, null, null, null));
         }
         Q("Excavation", vol, exT); Q("Bedding", vol, bedT); Q("Backfill", vol, bfT);
+        if (assumed.Count > 0)
+            msgs.Add(CalcMessage.Info("I-QT-003", $"Pipe material not given for {assumed.Count} pipe(s); assumed from size and n (PVC where n < 0.013 and the size is {(us ? "18 in." : "450 mm")} or less, IDCM §4.6.2(2); otherwise RCP): " +
+                string.Join(", ", assumed.Take(12)) + (assumed.Count > 12 ? $" and {assumed.Count - 12} more" : "") + ". Give the material (LandXML or the Material column) to price the pipe as built."));
 
         var structs = new List<StructureTakeoff>();
         foreach (var s in net.Structures)

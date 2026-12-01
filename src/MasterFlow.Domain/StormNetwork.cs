@@ -155,4 +155,31 @@ public sealed record NetworkPipe
     public double Discharge { get; init; }
     /// <summary>Minor-storm (check) discharge used only for the minimum-velocity check; NaN = accumulate from minor inflows, or none.</summary>
     public double MinorDischarge { get; init; } = double.NaN;
+    /// <summary>
+    /// Pipe material as given (LandXML import, the pipes table, a project file), normalized by
+    /// <see cref="PipeMaterials.Normalize"/> (RCP, PVC, HDPE, PP, CMP, DIP, VCP, or the text as entered); empty = not given.
+    /// An explicit material always takes precedence over one assumed from the roughness. Older projects have none.
+    /// </summary>
+    public string Material { get; init; } = "";
+}
+
+/// <summary>Short names for pipe materials as they appear in LandXML, Civil 3D part names and bid items.</summary>
+public static class PipeMaterials
+{
+    /// <summary>"Reinforced Concrete" → RCP, "Corrugated HDPE" → HDPE, "pvc" → PVC …; unknown text is kept (trimmed); null or blank → "".</summary>
+    public static string Normalize(string? text)
+    {
+        string t = (text ?? "").Trim();
+        if (t.Length == 0) return "";
+        string l = t.ToLowerInvariant();
+        bool Has(params string[] w) => w.Any(l.Contains);
+        if (Has("pvc", "polyvinyl")) return "PVC";
+        if (Has("hdpe", "polyethylene")) return "HDPE";
+        if (Has("polypropylene") || l is "pp" || l.StartsWith("pp ")) return "PP";
+        if (Has("ductile", "dip")) return "DIP";
+        if (Has("vitrified", "vcp", "clay")) return "VCP";
+        if (Has("corrugated metal", "cmp", "steel", "alumin")) return "CMP";
+        if (Has("rcp", "concrete")) return "RCP";
+        return t;
+    }
 }

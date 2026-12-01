@@ -130,6 +130,7 @@ public static class LandXmlPipeNetworkWriter
                     w.WriteAttributeString("diameter", N(p.Rise));
                 }
                 w.WriteAttributeString("mannings", N(p.ManningN));
+                if (p.Material.Length > 0) w.WriteAttributeString("material", p.Material);
                 w.WriteEndElement();
                 if (pipeResults.TryGetValue(p.Name, out var pr))
                 {

@@ -391,7 +391,8 @@ public sealed partial class MainViewModel : ObservableObject
             {
                 Name = p.Name, From = p.StartStructure, To = p.EndStructure, Shape = p.Shape, Rise = p.Rise, Span = p.Span,
                 Length = p.Length ?? double.NaN, UpstreamInvert = p.StartInvert ?? double.NaN, DownstreamInvert = p.EndInvert ?? double.NaN,
-                ManningN = 0.013, Discharge = double.NaN,
+                // The file's n when it has one; otherwise 0.013 (IDCM §4.6.2 minimum for concrete; conservative for plastic).
+                ManningN = p.Mannings ?? 0.013, Discharge = double.NaN, Material = PipeMaterials.Normalize(p.Material),
             }).ToList();
             var model = new StormNetwork { Name = name, Units = units, Pipes = pipes, Structures = structs };
             var old = Networks.FirstOrDefault(n => n.Name == name);
