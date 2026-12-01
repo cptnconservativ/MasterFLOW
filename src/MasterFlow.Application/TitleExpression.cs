@@ -37,7 +37,7 @@ public static class TitleExpression
     public static string Evaluate(string? template, UniformFlowResult? result, string folder = "", CultureInfo? culture = null, string item = "")
     {
         if (string.IsNullOrEmpty(template) || !template.Contains('{') && !template.Contains('}')) return template ?? "";
-        culture ??= CultureInfo.CurrentCulture;
+        culture ??= CultureInfo.InvariantCulture;
         var sb = new StringBuilder();
         for (int i = 0; i < template.Length; i++)
         {

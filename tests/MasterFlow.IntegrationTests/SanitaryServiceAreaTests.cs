@@ -71,6 +71,17 @@ public class SanitaryServiceAreaTests
     }
 
     [Fact]
+    public void DefaultDensity_HdrIsFortyDwellingsPerAcre_AndConfirmed()
+    {
+        // Kyle, 2026-11-30: HDR is calculated at 40 DU/ac. 10 ac × 40 = 400 DU, no "typical density" warning.
+        var r = Tool.Run("base year = 2026\nbuild-out year = 2030\n[Basins]\nBasin\tManhole\tZone\tArea (ac)\tBuilt (%)\nA\tMH-1\tHDR\t10\t100\n", Us);
+        Assert.True(r.Succeeded, Ok(r));
+        Assert.DoesNotContain(r.Messages, m => m.Code == "W-SV-003");
+        var pr = SanitaryServiceAreaTool.Project("base year = 2026\nbuild-out year = 2030\n[Basins]\nBasin\tManhole\tZone\tArea (ac)\tBuilt (%)\nA\tMH-1\tHDR\t10\t100\n", out _)!;
+        Assert.Equal(40.0, pr.Parts.Single().Zone.DuPerAc);
+    }
+
+    [Fact]
     public void Growth_IsLinearFromStartToEnd_LikeTheBuildoutTool()
     {
         var part = new SanitaryServiceAreaTool.BasinPart("A", "MH-20", new("LDR", SanitaryLandUse.Residential, 4, null, ""), 90, 0, 2027, 2040);

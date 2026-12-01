@@ -51,7 +51,7 @@ public static class NetworkText
         }
     }
 
-    private static bool Num(string s, out double v) => double.TryParse(s, NumberStyles.Float, Inv, out v) || double.TryParse(s, NumberStyles.Float, CultureInfo.CurrentCulture, out v);
+    private static bool Num(string s, out double v) => double.TryParse(s, NumberStyles.Float, Inv, out v); // "." is the only decimal separator
 
     public static (IReadOnlyList<NetworkPipe> Pipes, IReadOnlyList<string> Errors) ParsePipes(string text, UnitSystem u)
     {

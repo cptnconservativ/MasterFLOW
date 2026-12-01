@@ -76,7 +76,7 @@ public sealed class LowPressureSewerTool : IDesignTool
         persons per unit = 2.65     # IDCM §3.12.2
         per capita flow = 100       # gpd per person (IDCM §3.15.7 pump cycle basis)
         discharge elevation = 3478.0   # ft, where the main discharges (gravity manhole, above the water)
-        C = 140                     # Hazen-Williams
+        C = 130                     # Hazen-Williams (conservative; new PVC is about 150)
         minor loss allowance = 10   # % added to friction for valves and fittings
         min velocity = 2.5          # ft/s at design flow (IDCM §3.14.1 4a)
         service length = 120        # ft, pump to the main (longest service)
@@ -130,7 +130,7 @@ public sealed class LowPressureSewerTool : IDesignTool
         if (!prob && !method.StartsWith("rat")) msgs.Add(CalcMessage.Error("E-LP-003", $"method \"{p.Text("method")}\" is not rational or probability."));
         double a = p.Number("A", 0.5), b = p.Number("B", 20), persons = p.Number("persons per unit", 2.65), gpcd = p.Number("per capita flow", 100);
         double? dischargeEl = p.OptionalNumber("discharge elevation");
-        double dischargePsi = p.Number("discharge pressure", 0), c = p.Number("C", 140), minor = p.Number("minor loss allowance", 10) / 100;
+        double dischargePsi = p.Number("discharge pressure", 0), c = p.Number("C", 130), minor = p.Number("minor loss allowance", 10) / 100;
         double vMin = p.Number("min velocity", 2.5), servL = p.Number("service length", 100), servSize = p.Number("service size", 1.25);
         double? servId = p.OptionalNumber("service ID");
         double pumpBelow = p.Number("pump below main", 3), pdv = p.Number("pump down volume", 15), maxPsi = p.Number("max operating pressure", 50);

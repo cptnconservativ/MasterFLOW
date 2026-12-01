@@ -11,6 +11,7 @@ internal static class Program
     [STAThread]
     public static int Main(string[] args)
     {
+        UseDecimalPoint();
         string dir;
         try { dir = UserDataStore.DefaultDirectory; } catch (PlatformNotSupportedException) { dir = Path.Combine(Path.GetTempPath(), "MasterFlow"); }
         try { Instance = SingleInstance.TryAcquire(dir); }
@@ -27,6 +28,18 @@ internal static class Program
         }
         try { return BuildAvaloniaApp().StartWithClassicDesktopLifetime(args); }
         finally { Instance?.Dispose(); }
+    }
+
+    /// <summary>
+    /// MasterFlow reads and writes numbers with "." as the decimal separator and "," as the thousands separator on
+    /// every PC (Kyle, 2026-11-30), whatever the Windows region setting. Dates and other formats keep the user's culture.
+    /// </summary>
+    internal static void UseDecimalPoint()
+    {
+        var c = (System.Globalization.CultureInfo)System.Globalization.CultureInfo.CurrentCulture.Clone();
+        c.NumberFormat = (System.Globalization.NumberFormatInfo)System.Globalization.CultureInfo.InvariantCulture.NumberFormat.Clone();
+        System.Globalization.CultureInfo.CurrentCulture = c;
+        System.Globalization.CultureInfo.DefaultThreadCurrentCulture = c;
     }
 
     public static AppBuilder BuildAvaloniaApp() =>

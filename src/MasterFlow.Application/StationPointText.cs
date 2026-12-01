@@ -17,7 +17,7 @@ public static class StationPointText
 
     public static ParseResult Parse(string? text, CultureInfo? culture = null)
     {
-        culture ??= CultureInfo.CurrentCulture;
+        culture ??= CultureInfo.InvariantCulture; // "." is the only decimal separator
         var pts = new List<StationPoint>();
         var errors = new List<string>();
         if (string.IsNullOrWhiteSpace(text)) return new(pts, ["No points entered."]);
@@ -50,7 +50,7 @@ public static class StationPointText
 
     public static string Format(IEnumerable<StationPoint> points, CultureInfo? culture = null)
     {
-        culture ??= CultureInfo.CurrentCulture;
+        culture ??= CultureInfo.InvariantCulture;
         return string.Join(Environment.NewLine, points.Select(p =>
         {
             var cells = new List<string> { p.Station.ToString("G10", culture), p.Elevation.ToString("G10", culture) };
@@ -76,14 +76,14 @@ public static class StationPointText
         if (line.Contains(';')) return line.Split(';').Select(c => c.Trim()).ToArray();
         if (line.Contains('|')) return line.Split('|').Select(c => c.Trim()).ToArray();
         if (line.Contains(':')) return line.Split(':').Select(c => c.Trim()).ToArray();
-        // A comma is a delimiter unless the culture uses it as the decimal separator and no spaces separate values.
-        if (line.Contains(',') && (CultureInfo.CurrentCulture.NumberFormat.NumberDecimalSeparator != "," || line.Contains(", ")))
+        // "." is the only decimal separator, so a comma always separates values.
+        if (line.Contains(','))
             return line.Split(',').Select(c => c.Trim()).ToArray();
         return line.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
     }
 
     private static bool TryNumber(string s, CultureInfo culture, out double v) =>
-        (double.TryParse(s, NumberStyles.Float, culture, out v) || double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out v)) && double.IsFinite(v);
+        double.TryParse(s, NumberStyles.Float, culture, out v) && double.IsFinite(v);
 
     /// <summary>
     /// Plain number, or surveyor stationing "a+b": a × 100 + b when b has two digits before the decimal point

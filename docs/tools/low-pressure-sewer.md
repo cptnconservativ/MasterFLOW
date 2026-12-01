@@ -10,7 +10,7 @@ the lowest elevation a grinder pump can be set.
 
 Keys: `method` (`rational` or `probability`), `A` (0.5 gpm per unit) and `B` (20 gpm) for the rational method,
 `persons per unit` (2.65) and `per capita flow` (100 gpd), `discharge elevation` (ft, required) and `discharge
-pressure` (psi, 0 for a free discharge into a manhole), `C` (Hazen-Williams, 140), `minor loss allowance` (% of
+pressure` (psi, 0 for a free discharge into a manhole), `C` (Hazen-Williams, 130), `minor loss allowance` (% of
 friction, 10), `min velocity` (2.5 ft/s), `min main ID` (1.25 in.), `service length` (ft) and `service size` (in.
 nominal, 1.25) or `service ID`, `pump below main` (3 ft, used where a reach gives no pump elevation), `pump down
 volume` (gal per cycle), `net storage` and `overflow tank` (gal), `max operating pressure` (50 psig), `min pump flow`
@@ -43,9 +43,9 @@ lowest unit on the reach), Size (in., optional; blank to size it), ID (in., opti
   cleanouts so none is more than 500 ft apart (4b), air release valves at high points, isolation valves at junctions.
 
 Worked check (hand test): two 1,000 ft reaches of 2 in. SDR 21 (2.149 in. ID), 10 units each, rational method: 25 and
-30 gpm. Hazen-Williams C 140: 30 gpm loses 4.73 × 1000 × 0.0668^1.852 / (140^1.852 × 0.1791^4.87) = 14.5 ft, 25 gpm
-10.4 ft. HGL 114.5 ft at R-2 and 124.9 ft at R-1; the unit at 85 ft works against 39.9 ft TDH and can be set as low
-as 124.9 − 115.3 = 9.5 ft.
+30 gpm. Hazen-Williams C 130: 30 gpm loses 4.73 × 1000 × 0.0668^1.852 / (130^1.852 × 0.1791^4.87) = 16.7 ft, 25 gpm
+11.9 ft. HGL 116.7 ft at R-2 and 128.5 ft at R-1; the unit at 85 ft works against 43.5 ft TDH and can be set as low
+as 128.5 − 115.3 = 13.2 ft.
 
 ## Decisions
 
@@ -58,7 +58,8 @@ as 124.9 − 115.3 = 9.5 ft.
   displacement pump maker's design handbook, recalled, not checked against the handbook. Both are shown side by side.
 - **D-882** Pipe. §3.14.1 item 4g sends mains to the City water main specification (C900 at 4 in. and up) and leaves
   smaller mains to the engineer; D2241 SDR 21 PC 200 is used below 4 in. because §3.15.8 requires it for services.
-  Hazen-Williams C 140 (new PVC is about 150), minor losses 10 % of friction. All are inputs.
+  Hazen-Williams C 130, the more conservative of the usual 130–140 design values for PVC force mains (new PVC is
+  about 150; Kyle's call, 2026-11-30), minor losses 10 % of friction. All are inputs.
 - **D-883** Each reach's lots are lumped at its upstream end, so the head of its lowest unit is the worst on the
   reach. Split reaches where that is too coarse. The service loss uses one service length for all lots.
 - **D-884** Shutoff pressure: with the discharge blocked, any pump can lift the main to its own elevation plus its
