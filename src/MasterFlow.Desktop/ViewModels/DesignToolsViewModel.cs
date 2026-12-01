@@ -204,24 +204,56 @@ public sealed partial class DesignToolsViewModel : ObservableObject
         InputText = sample;
     }
 
-    [RelayCommand]
+    /// <summary>Runs the selected tool on this thread (tests, the manual screenshot tool). The window uses <see cref="RunInBackgroundCommand"/>.</summary>
     public void Run()
     {
         if (SelectedTool is null) return;
-        ToolResult r;
-        var tool = SelectedTool; var input = InputText; var ctx = Context();
-        try { r = InputUsage.Run(tool, input, ctx, () => PremiumFeatures.Run(tool, input, ctx, _main.License)); }
-        catch (Exception ex) { r = ToolResult.Failed(SelectedTool.Name, Hydraulics.CalcMessage.Error("E-TL-999", "The tool stopped with an internal error: " + ex.Message)); }
-        r = SampleInputCheck.Mark(r, InputText, SampleText());
+        var (tool, input, ctx) = (SelectedTool, InputText, Context());
+        Show(tool, input, Compute(tool, input, ctx));
+    }
+
+    /// <summary>True while a tool runs in the background; the window shows a busy bar and Run waits.</summary>
+    [ObservableProperty] private bool _isRunning;
+
+    /// <summary>
+    /// Runs the selected tool off the window's thread so a long run (dynamic wave, river profile, batch scenarios, an
+    /// Atlas 14 download) does not freeze the window. The context is built first, on this thread; the tools are pure.
+    /// If another tool is selected before it finishes, the result is dropped; if the input was edited, it is shown as stale.
+    /// </summary>
+    [RelayCommand(AllowConcurrentExecutions = false)]
+    private async Task RunInBackground()
+    {
+        if (SelectedTool is null) return;
+        var (tool, input, ctx) = (SelectedTool, InputText, Context());
+        IsRunning = true;
+        _main.StatusMessage = $"{tool.Name}: running…";
+        try
+        {
+            var r = await Task.Run(() => Compute(tool, input, ctx));
+            if (!ReferenceEquals(tool, SelectedTool)) { _main.StatusMessage = $"{tool.Name}: finished after you switched tools; run it again to see the result."; return; }
+            Show(tool, input, r);
+        }
+        finally { IsRunning = false; }
+    }
+
+    private ToolResult Compute(IDesignTool tool, string input, DesignToolContext ctx)
+    {
+        try { return InputUsage.Run(tool, input, ctx, () => PremiumFeatures.Run(tool, input, ctx, _main.License)); }
+        catch (Exception ex) { return ToolResult.Failed(tool.Name, Hydraulics.CalcMessage.Error("E-TL-999", "The tool stopped with an internal error: " + ex.Message)); }
+    }
+
+    private void Show(IDesignTool tool, string input, ToolResult r)
+    {
+        r = SampleInputCheck.Mark(r, input, SampleText());
         Result = r;
-        IsStale = false;
+        IsStale = input != InputText;
         ResultText = DesignTools.ToText(r);
         Messages.Clear();
         foreach (var m in r.Messages.OrderByDescending(m => m.Severity)) Messages.Add(m);   // stable: keeps the tool's order within a severity
         OnPropertyChanged(nameof(MessageSummary)); OnPropertyChanged(nameof(HasMessages));
         CanApply = r.UpdatedNetwork is not null && _main.SelectedNetwork is not null;
-        _main.StatusMessage = r.Succeeded ? $"{SelectedTool.Name}: done." + (CanApply ? " " + r.UpdateDescription + " Press Apply to network to use it." : "")
-                                          : $"{SelectedTool.Name}: {r.Messages.Count(m => m.Severity == Hydraulics.MessageSeverity.Error)} error(s); see Messages.";
+        _main.StatusMessage = r.Succeeded ? $"{tool.Name}: done." + (CanApply ? " " + r.UpdateDescription + " Press Apply to network to use it." : "")
+                                          : $"{tool.Name}: {r.Messages.Count(m => m.Severity == Hydraulics.MessageSeverity.Error)} error(s); see Messages.";
     }
 
     /// <summary>Shows the full report (tables, charts and figures) in the default browser, without asking for a file name.</summary>
