@@ -1203,3 +1203,30 @@ public class PipeCapacityPanelTests
         Assert.False(vm.Calculations[0].HasCapacity);
     }
 }
+
+/// <summary>The storm network Pipes table shows a Check column and colours pipes that miss a criterion.</summary>
+public class PipeCheckTableTests
+{
+    [Fact]
+    public void OverCapacityPipe_IsFlaggedAndRed_UnderRapidCityCriteria()
+    {
+        var dir = AppContext.BaseDirectory;
+        while (!File.Exists(Path.Combine(dir, "MasterFlow.slnx"))) dir = Path.GetDirectoryName(dir)!;
+        var vm = new MainViewModel();
+        vm.LoadFrom(Path.Combine(dir, "docs", "samples", "storm-hgl-demo.mfproj"));
+        var n = vm.Networks.First(x => x.Name == "Main St storm");
+        n.Solve();
+        Assert.Equal("Check", n.PipeColumns[NetworkViewModel.PipeCheckColumn]);
+        Assert.Contains(n.PipeRows, r => r.Cells[NetworkViewModel.PipeCheckColumn].Contains("Q > Qfull") && r.Fails);
+        Assert.Equal(n.PipeColumns.Count, n.PipeHeaderCells.Count);
+        Assert.All(n.PipeRows, r => Assert.Equal(n.PipeColumns.Count, r.SizedCells.Count));
+    }
+
+    [Fact]
+    public void ColumnWidths_FitLongestEntry_WithinLimits()
+    {
+        var w = NetworkViewModel.ColumnWidths(["Pipe", "From → To"], [["P1", "MH-2 → OUTFALL-NORTH"], ["P2", new string('x', 80)]]);
+        Assert.Equal(60, w[0]);
+        Assert.Equal(280, w[1]);
+    }
+}

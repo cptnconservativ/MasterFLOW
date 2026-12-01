@@ -68,6 +68,7 @@ public class StormNetworkTests
         Assert.Equal(2, w.Count); // CB-3 and CB-4 have the HGL above the rim; MH-2 has 1.49 ft ≥ 1 ft
         Assert.Contains(w, t => t.Contains("CB-3"));
         Assert.Contains(w, t => t.Contains("CB-4"));
+        Assert.All(w, t => Assert.Contains("ABOVE the rim", t));   // negative clearance is said plainly, never "-0.87 ft below"
         Assert.Equal(3, r.Messages.Count(m => m.Code == "W-NW-005"));
     }
 

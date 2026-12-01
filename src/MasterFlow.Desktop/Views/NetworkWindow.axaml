@@ -114,17 +114,21 @@
         <TabItem Header="Pipes">
           <ScrollViewer HorizontalScrollBarVisibility="Auto">
             <StackPanel>
-              <ItemsControl ItemsSource="{Binding PipeColumns}">
+              <ItemsControl ItemsSource="{Binding PipeHeaderCells}">
                 <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate><DataTemplate x:DataType="x:String"><TextBlock Classes="cell head" Text="{Binding}"/></DataTemplate></ItemsControl.ItemTemplate>
+                <ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:NetworkTableCell"><TextBlock Classes="cell head" Text="{Binding Text}" Width="{Binding Width}"/></DataTemplate></ItemsControl.ItemTemplate>
               </ItemsControl>
               <ItemsControl ItemsSource="{Binding PipeRows}">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="vm:NetworkTableRow">
-                    <Border BorderBrush="{DynamicResource MfRule}" BorderThickness="0,0,0,1" Padding="0,2">
-                      <ItemsControl ItemsSource="{Binding Cells}">
+                    <Border BorderBrush="{DynamicResource MfRule}" BorderThickness="0,0,0,1" Padding="0,2" Classes.warns="{Binding Warns}" Classes.fails="{Binding Fails}">
+                      <Border.Styles>
+                        <Style Selector="Border.warns"><Setter Property="Background" Value="#33C7860A"/></Style>
+                        <Style Selector="Border.fails"><Setter Property="Background" Value="#33B3261E"/></Style>
+                      </Border.Styles>
+                      <ItemsControl ItemsSource="{Binding SizedCells}">
                         <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate><DataTemplate x:DataType="x:String"><TextBlock Classes="cell" Text="{Binding}" ToolTip.Tip="{Binding}"/></DataTemplate></ItemsControl.ItemTemplate>
+                        <ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:NetworkTableCell"><TextBlock Classes="cell" Text="{Binding Text}" Width="{Binding Width}" ToolTip.Tip="{Binding Text}"/></DataTemplate></ItemsControl.ItemTemplate>
                       </ItemsControl>
                     </Border>
                   </DataTemplate>
@@ -136,18 +140,18 @@
         <TabItem Header="Structures">
           <ScrollViewer HorizontalScrollBarVisibility="Auto">
             <StackPanel>
-              <ItemsControl ItemsSource="{Binding StructureColumns}">
+              <ItemsControl ItemsSource="{Binding StructureHeaderCells}">
                 <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate><DataTemplate x:DataType="x:String"><TextBlock Classes="cell head" Text="{Binding}"/></DataTemplate></ItemsControl.ItemTemplate>
+                <ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:NetworkTableCell"><TextBlock Classes="cell head" Text="{Binding Text}" Width="{Binding Width}"/></DataTemplate></ItemsControl.ItemTemplate>
               </ItemsControl>
               <ItemsControl ItemsSource="{Binding StructureRows}">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="vm:NetworkTableRow">
                     <Border BorderBrush="{DynamicResource MfRule}" BorderThickness="0,0,0,1" Padding="0,2" Classes.fails="{Binding Fails}">
                       <Border.Styles><Style Selector="Border.fails"><Setter Property="Background" Value="#33B3261E"/></Style></Border.Styles>
-                      <ItemsControl ItemsSource="{Binding Cells}">
+                      <ItemsControl ItemsSource="{Binding SizedCells}">
                         <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate><DataTemplate x:DataType="x:String"><TextBlock Classes="cell" Text="{Binding}" ToolTip.Tip="{Binding}"/></DataTemplate></ItemsControl.ItemTemplate>
+                        <ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:NetworkTableCell"><TextBlock Classes="cell" Text="{Binding Text}" Width="{Binding Width}" ToolTip.Tip="{Binding Text}"/></DataTemplate></ItemsControl.ItemTemplate>
                       </ItemsControl>
                     </Border>
                   </DataTemplate>
