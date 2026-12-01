@@ -12,9 +12,9 @@ phasing tool read, and both tools take them from the project when their own inpu
   `peaking` (`Rapid City` or `Harmon`), `reduction factors` (yes), `loads year` (`build-out`, `base` or a year: the
   year written to the network design's `[Loads]`).
 - `[Zoning]`: Zone, Land use (Residential, Multi-family, Commercial, Industrial, Public), DU/ac, Rate (gpm/ac, blank =
-  the IDCM rate), Description. Without it, the default districts are used: LDR 5, MDR 25 and HDR 40 DU/ac
-  (confirmed project defaults), and typical values for GA 0.2, LDR-2 7 and MHR 7 DU/ac; NC, OC, GC, CBD commercial; LI,
-  HI industrial; P public; PF open space with no flow. The tool warns when a basin uses one of the typical districts.
+  the IDCM rate), Description. Without it, the default districts are used: LDR 5, MDR 25, HDR 40 and PF 1/3 DU/ac
+  (3-acre lots; confirmed project defaults), and typical values for GA 0.2, LDR-2 7 and MHR 7 DU/ac; NC, OC, GC, CBD commercial; LI,
+  HI industrial; P public. The tool warns when a basin uses one of the typical districts.
 - `[Basins]`: Basin, Manhole (where the basin's flow enters the sewer), Zone, Area (ac), Built (% developed in the base
   year), Start year, End year. Use one row for each zone in a basin. The undeveloped part develops evenly from Start to
   End (End blank = all in the Start year), the same ramp the build-out tool uses.

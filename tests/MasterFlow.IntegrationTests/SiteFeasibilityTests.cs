@@ -120,7 +120,7 @@ public class SiteFeasibilityTests : IDisposable
     {
         var tool = new SiteFeasibilityTool();
         Assert.Contains(tool.Run(tool.SampleInput(Us), new DesignToolContext(UnitSystem.SI)).Messages, m => m.Code == "E-SF-001");
-        Assert.Contains(tool.Run(tool.SampleInput(Us).Replace("zoning = LDR-1", "zoning = XYZ"), Us).Messages, m => m.Code == "E-SF-009");
+        Assert.Contains(tool.Run(tool.SampleInput(Us).Replace("zoning = LDR", "zoning = XYZ"), Us).Messages, m => m.Code == "E-SF-009");
         Assert.Contains(tool.Run("zoning = LDR-1", Us).Messages, m => m.Code == "E-SF-005");
         Assert.Contains(tool.Run("parcel = 123\nzoning = LDR-1", Us).Messages, m => m.Code == "E-SF-002");
     }

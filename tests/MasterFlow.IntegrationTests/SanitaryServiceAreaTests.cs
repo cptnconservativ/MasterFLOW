@@ -45,18 +45,18 @@ public class SanitaryServiceAreaTests
     [Fact]
     public void BuildOut_HandCalc()
     {
-        // DU: A 60×5 + 90×5 = 750, B 150×7 = 1050, C 25×25 = 625 → 2425; population 2425 × 2.65 = 6426.25.
-        // Residential Qave 100 × 6426.25 / 1440 = 446.27 gpm; commercial 3 × (12 + 40) = 156 gpm; public (park) 0.
-        // EDU = 602.27 × 1440 / 265 = 3272.7. Peak: RF(6426) = 0.775, RF(52 ac) = 1.0: 446.27×4.2×0.775 + 156×1.7 = 1717.8 gpm.
+        // DU: A 60×5 + 90×5 = 750, B 150×7 = 1050, C 25×25 = 625, D park forest 18 × 0.3333 (3-acre lots) = 6.0 → 2431.0;
+        // population 2431.0 × 2.65 = 6442.15. Residential Qave 100 × 6442.15 / 1440 = 447.37 gpm; commercial 3 × (12 + 40) = 156 gpm.
+        // EDU = 603.37 × 1440 / 265 = 3278.7. Peak: RF(6442) = 0.775, RF(52 ac) = 1.0: 447.37×4.2×0.775 + 156×1.7 = 1721.4 gpm.
         var t = Total(Tool.Run(Sample, Us));
-        Assert.Equal(6426.0, (double)t[4]!, 0);
-        Assert.Equal(3272.7, (double)t[6]!, 1);
-        Assert.Equal(602.27, (double)t[8]!, 2);
-        Assert.Equal(1717.8, (double)t[10]!, 1);
-        // Base year 2026: 300 DU → 795 people, 55.21 + 36 gpm; RF(795) = 0.955: 55.21×4.2×0.955 + 36×1.7 = 282.6 gpm.
-        Assert.Equal(795.0, (double)t[3]!, 0);
-        Assert.Equal(91.21, (double)t[7]!, 2);
-        Assert.Equal(282.6, (double)t[9]!, 1);
+        Assert.Equal(6442.0, (double)t[4]!, 0);
+        Assert.Equal(3278.7, (double)t[6]!, 1);
+        Assert.Equal(603.37, (double)t[8]!, 2);
+        Assert.Equal(1721.4, (double)t[10]!, 1);
+        // Base year 2026: 306.0 DU → 810.9 people, 56.31 + 36 gpm; RF(811) = 0.955: 56.31×4.2×0.955 + 36×1.7 = 287.1 gpm.
+        Assert.Equal(811.0, (double)t[3]!, 0);
+        Assert.Equal(92.31, (double)t[7]!, 2);
+        Assert.Equal(287.1, (double)t[9]!, 1);
     }
 
     [Fact]
@@ -82,6 +82,21 @@ public class SanitaryServiceAreaTests
     }
 
     [Fact]
+    public void ParkForest_IsThreeAcreLots_AndOldCodesStillRead()
+    {
+        // Kyle, 2026-12-01: PF develops as 3-acre residential lots; codes are GA and LDR (GAD and LDR-1 still read).
+        var pr = SanitaryServiceAreaTool.Project("base year = 2026\nbuild-out year = 2030\n[Basins]\nBasin\tManhole\tZone\tArea (ac)\tBuilt (%)\nA\tMH-1\tPF\t30\t100\nB\tMH-1\tLDR-1\t10\t100\nC\tMH-1\tGAD\t10\t100\n", out _)!;
+        var pf = pr.Parts.Single(x => x.Zone.Zone == "PF").Zone;
+        Assert.Equal(SanitaryLandUse.Residential, pf.Use);
+        Assert.Equal(1.0 / 3, pf.DuPerAc, 3);
+        Assert.Equal(5.0, pr.Parts.Single(x => x.Zone.Zone == "LDR").Zone.DuPerAc);
+        Assert.Contains(pr.Parts, x => x.Zone.Zone == "GA");
+        Assert.Equal("LDR", MasterFlow.Application.Feasibility.RapidCityZoning.Find("LDR-1")!.Code);
+        Assert.Equal("GA", MasterFlow.Application.Feasibility.RapidCityZoning.Find("gad")!.Code);
+        Assert.Equal("PF", MasterFlow.Application.Feasibility.RapidCityZoning.Find("PF")!.Code);
+    }
+
+    [Fact]
     public void Growth_IsLinearFromStartToEnd_LikeTheBuildoutTool()
     {
         var part = new SanitaryServiceAreaTool.BasinPart("A", "MH-20", new("LDR", SanitaryLandUse.Residential, 4, null, ""), 90, 0, 2027, 2040);
@@ -101,8 +116,8 @@ public class SanitaryServiceAreaTests
         var r = Tool.Run(Sample, Us);
         var rows = r.Tables.Single(t => t.Title == "Projection by year").Rows;
         Assert.Equal([2026.0, 2031.0, 2036.0, 2041.0, 2046.0, 2051.0, 2056.0], rows.Select(x => (double)x[0]!));
-        // 2041: everything but B (2032–2050: 9/18 built) is in. DU = 750 + 525 + 625 = 1900.
-        Assert.Equal(1900.0, (double)rows[3][2]!, 0);
+        // 2041: everything but B (2032–2050: 9/18 built) is in. DU = 750 + 525 + 625 + 6 (PF, 3-acre lots) = 1906.
+        Assert.Equal(1906.0, (double)rows[3][2]!, 0);
     }
 
     [Fact]
@@ -112,7 +127,7 @@ public class SanitaryServiceAreaTests
         var r = new SanitarySewerTool().Run(Network, ctx, out var layout);
         Assert.True(r.Succeeded, Ok(r));
         Assert.Contains(r.Messages, m => m.Code == "I-SS-020");
-        Assert.Equal(602.27, layout!.Sewers.Single(s => s.Name == "B-4").QaveGpm, 2);
+        Assert.Equal(603.37, layout!.Sewers.Single(s => s.Name == "B-4").QaveGpm, 2);
         // The same as pasting the generated [Loads].
         string loads = SanitaryServiceAreaTool.Project(Sample, out _)!.LoadsTable(2056);
         var pasted = new SanitarySewerTool().Run(Network + "\n" + loads, Us, out var layout2);
@@ -130,7 +145,7 @@ public class SanitaryServiceAreaTests
         var pr = SanitaryServiceAreaTool.Project(Sample.Replace("loads year = build-out", "loads year = base"), out _)!;
         Assert.Equal(2026, pr.LoadsYear);
         var rows = ToolInput.Parse(pr.LoadsTable(pr.LoadsYear)).Rows("Loads");
-        Assert.Equal(2, rows.Count);   // A's 60 built acres and C's 12 commercial acres
+        Assert.Equal(3, rows.Count);   // A's 60 built acres, C's 12 commercial acres and D's 18 park forest acres
         Assert.False(SanitaryServiceAreaTool.Project(Sample.Replace("loads year = build-out", "loads year = soon"), out _) is not null);
     }
 
@@ -180,8 +195,8 @@ public class SanitaryServiceAreaTests
     public void Harmon_Peaking()
     {
         var r = Tool.Run(Sample.Replace("peaking = Rapid City", "peaking = Harmon"), Us);
-        // 602.27 gpm × Harmon(6.42625) = 1 + 14/(4 + √6.42625).
-        Assert.InRange((double)Total(r)[10]!, 602.27 * (1 + 14 / (4 + Math.Sqrt(6.42625))) - 0.1, 602.27 * (1 + 14 / (4 + Math.Sqrt(6.42625))) + 0.1);
+        // 603.37 gpm × Harmon(6.44215) = 1 + 14/(4 + √6.44215).
+        Assert.InRange((double)Total(r)[10]!, 603.37 * (1 + 14 / (4 + Math.Sqrt(6.44215))) - 0.1, 603.37 * (1 + 14 / (4 + Math.Sqrt(6.44215))) + 0.1);
     }
 
     [Theory]

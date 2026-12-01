@@ -26,9 +26,9 @@ public static class RapidCityZoning
 
     public static readonly IReadOnlyList<ZoningDistrict> Districts =
     [
-        new("GAD", "General Agricultural District", "17.34.040", ZoningUse.Agricultural, 20 * Acre, 20 * Acre, 65, 0.25, 25, 8, 25, 35),
+        new("GA", "General Agricultural District", "17.34.040", ZoningUse.Agricultural, 20 * Acre, 20 * Acre, 65, 0.25, 25, 8, 25, 35),
         new("PF", "Park Forest District", "17.08.040", ZoningUse.Residential, 3 * Acre, 3 * Acre, 100, 0.25, 25, 30, 50, 35),
-        new("LDR-1", "Low Density Residential District", "17.10.050", ZoningUse.Residential, 6500, Acre, 50, 0.30, 20, 8, 25, 35),
+        new("LDR", "Low Density Residential District", "17.10.050", ZoningUse.Residential, 6500, Acre, 50, 0.30, 20, 8, 25, 35),
         new("LDR-2", "Low Density Residential II District", "17.44.050", ZoningUse.Residential, 6500, Acre, 50, 0.30, 20, 8, 25, 35),
         new("MDR", "Medium Density Residential District", "17.12.050", ZoningUse.Residential, 6500, Acre, 50, 0.30, 20, 8, 25, 40, 5000, 1500),
         new("HDR", "High Density Residential District", "17.14.040", ZoningUse.Residential, 6500, Acre, 50, 0.30, 20, 8, 25, 65, 6000, 1500,
@@ -38,7 +38,13 @@ public static class RapidCityZoning
         new("LI", "Light Industrial District", "17.22.040", ZoningUse.Industrial, 20000, 20000, null, 0.75, 25, 25, 25, 45),
     ];
 
-    public static ZoningDistrict? Find(string code) =>
-        Districts.FirstOrDefault(d => string.Equals(d.Code, code.Trim(), StringComparison.OrdinalIgnoreCase)
-                                   || string.Equals(d.Code.Replace("-1", ""), code.Trim(), StringComparison.OrdinalIgnoreCase));
+    /// <summary>Older spellings still read from saved inputs; MasterFlow writes GA and LDR (Kyle, 2026-12-01).</summary>
+    private static readonly Dictionary<string, string> Aliases = new(StringComparer.OrdinalIgnoreCase) { ["GAD"] = "GA", ["LDR-1"] = "LDR" };
+
+    public static ZoningDistrict? Find(string code)
+    {
+        code = code.Trim();
+        if (Aliases.TryGetValue(code, out var c)) code = c;
+        return Districts.FirstOrDefault(d => string.Equals(d.Code, code, StringComparison.OrdinalIgnoreCase));
+    }
 }
