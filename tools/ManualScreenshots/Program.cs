@@ -22,7 +22,7 @@ static class P
     {
         var tcs = w.GetLogicalDescendants().OfType<TabControl>().ToList();
         var tc = tcs[tabControlIndex];
-        foreach (var it in tc.Items.OfType<TabItem>()) if ((it.Header as string) == header) { tc.SelectedItem = it; break; }
+        foreach (var it in tc.Items.OfType<TabItem>()) if ((it.Header as string)?.StartsWith(header) == true) { tc.SelectedItem = it; break; }
         Pump();
     }
 
