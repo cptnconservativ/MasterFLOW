@@ -1,7 +1,7 @@
 ---
 title: "MasterFlow User Manual"
 subtitle: "Storm drainage, hydrology and open-channel hydraulics for Windows"
-date: "Edition 3 of 25 November 2026 · covers MasterFlow main after #60–#70, seventeen new HEC/HDS and hydrology tools with three additions to existing tools (#71–#89), and ten structure and storage tools (#91–#100)"
+date: "Edition 4 of 2 December 2026 · covers MasterFlow 0.14.0 (main after #144): the sanitary sewer tools (#110–#131), the Design tools usability changes (#132–#141) and the review fixes (#144)"
 ---
 
 # About this manual
@@ -34,6 +34,13 @@ encroachment and HEC-RAS geometry import in natural channel profiles. It also ad
 drainage, trash racks, weirs and Parshall flumes, the water quality flow splitter, slope-area peak discharge,
 preliminary detention storage and underground detention. All of them are merged (#71–#100); each section gives its
 pull request and a screenshot of its sample run.
+
+Edition 4 covers MasterFlow 0.14.0. It adds the sanitary sewer chapter (network design, wet-weather flows, trunk HGL,
+DXF sheets, structural check, build-out, lift stations, force mains, wet wells, casings, siphons, drop structures,
+bypass pumping, life-cycle cost, sulfide, interceptors, water/sewer separation, low-pressure sewers, service areas,
+acceptance tests and self-cleansing; #110–#131), the Design tools usability changes (favourites, result grids,
+the Parameters tab, clickable messages, unread-key warnings and the sample banner; #132–#141) and the review fixes
+of #144. All screenshots were retaken from 0.14.0, and every sanitary tool now has one.
 
 ## Screenshots
 
@@ -1978,6 +1985,8 @@ Designs and checks a gravity sanitary sewer network by the City of Rapid City ID
 States Standards (§3.3.2). Set `criteria = Ten States` to use the Ten States Standards alone. The main table is the
 City's *Sanitary Sewer System Design Computation Form* (IDCM Table 3-3), so the output can go into a submittal as is.
 
+![Sanitary sewer network design: the Design tools window with the sample run.](images/manual/tool-sanitary-network.png)
+
 **Input.** Keys set the design rates and limits; every default is the IDCM value and is listed in the sample:
 100 gpcd and 2.65 persons per household; 3 gpm/ac commercial and industrial, 2 gpm/ac public; PF 4.2 / 1.7 / 1.2 with
 the IDCM reduction factors; 8 in. minimum; d/D ≤ 0.70 at peak; at least 2.0 ft/s at peak flow; at most 10 ft/s at
@@ -2027,6 +2036,8 @@ criteria). Input: minimum, average, peak and wet weather flows; the available he
 water surfaces); the barrel length, n and K values; optionally the barrels to check, the inlet weir length and the
 incoming sewer size for the air jumper.
 
+![Inverted siphon: the Design tools window with the sample run.](images/manual/tool-inverted-siphon.png)
+
 The tool:
 - sizes barrel 1 to run 3 ft/s at the average flow, barrel 2 to bring the capacity up to the peak, and a wet-weather
   barrel when needed, all fed by side weirs in the inlet chamber (at least two barrels)
@@ -2043,6 +2054,8 @@ Free · `sewer-drop-structures` · U.S. units
 
 Handles reaches over 10 ft/s at half depth and the drops that take the elevation out. IDCM §3.12.6 allows faster
 reaches only with written approval, with vortex-type energy-dissipating manholes and anchors.
+
+![Sewer drop structures and vortex drop shafts: the Design tools window with the sample run.](images/manual/tool-sewer-drop-structures.png)
 
 Input: reaches (length, size, inverts, peak flow) and manhole drops (inverts, peak flow, inlet and outlet pipes).
 
@@ -2070,6 +2083,8 @@ height is the tallest conventional outside drop in the WSSC standard details; no
 
 Takes the sewers designed with **Sanitary sewer network design** (saved with the project) and asks what they do in a
 storm. Paste a sanitary-network input here instead to run it on its own.
+
+![Sanitary wet-weather flows and SWMM export: the Design tools window with the sample run.](images/manual/tool-sanitary-wet-weather.png)
 
 **Input.**
 - Hourly patterns for residential, commercial, industrial and public loads: 24 multipliers each, midnight–1 AM
@@ -2107,6 +2122,8 @@ Computes the HGL and EGL of a trunk sewer or interceptor at its design peak flow
 to d/D 0.70 at peak, where a backwater from the next pipe or a manhole loss can lift the water past the limit, into
 surcharge, or up to a basement. Normal depth alone does not show that.
 
+![Sanitary trunk sewer HGL and surcharge: the Design tools window with the sample run.](images/manual/tool-sanitary-trunk-hgl.png)
+
 **Input.** Use the same input as **Sanitary sewer network design**: its keys, `[Manholes]`, `[Loads]` and `[Pipes]`, or
 the selected network. The flows, sizes and inverts are worked out the same way, with blank cells designed first. Add:
 
@@ -2139,6 +2156,8 @@ Draws a sanitary sewer design as plan and profile sheets in a DXF file for AutoC
 (`runs`, `horizontal scale`, `vertical scale`, `sheet`, `plan`, `title`) ahead of the usual sanitary design input; the
 tool runs the design and draws what it designed, using the same sheet layout as the storm sheets.
 
+![Sanitary sewer plan and profile sheets (DXF): the Design tools window with the sample run.](images/manual/tool-sanitary-plan-profile-dxf.png)
+
 - The plan sits at the manhole coordinates (a network imported from LandXML), with each sewer's size, length, slope,
   peak flow and d/D.
 - Each profile runs from an upstream manhole to the outlet, stationed from 0+00 at the outlet. It shows the rim line,
@@ -2159,6 +2178,8 @@ Checks every sewer of a sanitary design at the depth it was designed to, with th
 the structural keys ahead of the sanitary design input. Cover is measured from each manhole rim to the outside top
 of the pipe. The deep end governs the earth load and the shallow end the HL-93 live load.
 
+![Sanitary sewer structural check at designed depths: the Design tools window with the sample run.](images/manual/tool-sanitary-deep-structural.png)
+
 - **PVC** (`material = auto` up to 36 in.): Modified Iowa deflection against the Ten States 5 % limit. SDR 35 (PS 46)
   is tried first, then SDR 26 (PS 115) where SDR 35 deflects too much. Embedment and compaction set Howard's E′
   (default gravel, moderate: 2,000 psi).
@@ -2176,6 +2197,8 @@ Sewers at 15 ft of cover and deeper are listed in the summary. The governing pip
 
 Answers "build it now or oversize it?" for planned sewers. Flows are projected year by year from today's loads to
 build-out, and each sewer gets the year it reaches d/D 0.70 at peak flow and the year it surcharges.
+
+![Sanitary sewer build-out projection and phasing: the Design tools window with the sample run.](images/manual/tool-sanitary-buildout.png)
 
 **Input.** Use the same input as **Sanitary sewer network design**, with the planned sizes and inverts given. Add:
 
@@ -2209,6 +2232,8 @@ identical pumps and one
 pump's curve; the wet well size and control levels (off, lead on, lag on, alarm); the force main length, diameter,
 Hazen-Williams C and fitting K; the discharge elevation and, optionally, the force main profile.
 
+![Sanitary lift station and force main: the Design tools window with the sample run.](images/manual/tool-sanitary-lift-station.png)
+
 The tool reports:
 - the system head curves at the pump-off and pump-on levels, taken to the discharge or to a higher point on the
   force main
@@ -2237,6 +2262,8 @@ flow reverses, and where the pressure falls to vapor the water column separates 
 curve, the wet well level at the trip, the discharge elevation, the force main diameter, C and K, the pipe material and
 DR (or the wave speed), the pressure class and the profile.
 
+![Force main surge and air valves: the Design tools window with the sample run.](images/manual/tool-force-main-surge.png)
+
 The tool reports:
 - the wave speed, 2L/a, the Joukowsky surge and the time the check valve closes
 - maximum and minimum HGL and pressure along the main without air valves, with standard air valves and with anti-slam
@@ -2260,6 +2287,8 @@ shape, size, wall, base, extension, top slab, hatches and fillet, its bottom, to
 the 100-year flood; then the pump-on, alarm and overflow levels, the peak and average flows, the standby arrangement,
 the longest outage and the crew's response time, an emergency tank, and the incoming sewers and manholes.
 
+![Wet well flotation and emergency storage: the Design tools window with the sample run.](images/manual/tool-wet-well-buoyancy.png)
+
 The tool reports:
 - the factor of safety against flotation of the empty well at the groundwater and at the flood, with the ballast
   concrete or base extension that would reach the required factor (Ten States §42.24, §41.1)
@@ -2281,6 +2310,8 @@ Free · `sewer-casing` · U.S. units
 Sizes the casing for a sewer main bored or jacked under a street, railroad or channel by Rapid City IDCM §3.12.11.
 Input: the carrier barrel OD and ID, its largest bell OD and joint length, the casing length and material (steel or
 RCP), and optionally the carrier invert and slope, the expected bore accuracy, skin friction and soil resistivity.
+
+![Sewer casing and trenchless crossing: the Design tools window with the sample run.](images/manual/tool-sewer-casing.png)
 
 The tool reports:
 - the casing: the smallest standard steel OD whose ID, at the City's minimum wall for that diameter (35,000 psi
@@ -2304,6 +2335,8 @@ Plans the bypass for a tie-in or repair. Name the pipe to be plugged with `conne
 upstream, the inverts and the rims then come from the project's sanitary sewer design. The bypass draws from that
 pipe's upstream manhole and discharges into its downstream manhole, or into the manhole given as `discharge to`.
 Without a design, give `average flow`, `pattern`, `static head` and `suction lift` instead.
+
+![Sanitary bypass pumping plan for tie-ins: the Design tools window with the sample run.](images/manual/tool-sanitary-bypass.png)
 
 **Input.** The work window (`work start`, `work duration`, `setup time` before and after), the design flow basis, and
 the pump and line data. `design flow` is one of:
@@ -2333,6 +2366,8 @@ engineering economic analysis and power cost that IDCM §3.13.3 asks for in the 
 - the initial and build-out average flows
 - the pumping head, given directly or from the force main (as in the lift station tool)
 
+![Gravity sewer vs lift station life-cycle cost: the Design tools window with the sample run.](images/manual/tool-sewer-life-cycle-cost.png)
+
 The tool reports:
 - present worth by component (capital, replacements, O&M, energy, salvage) and the equivalent annual cost
 - the power price and the gravity capital at which the two alternatives break even
@@ -2350,6 +2385,8 @@ Follows the sulfide concentration reach by reach down a long trunk sewer or forc
 corrosion rate and a material recommendation for the IDCM §3.12.1 75-year design life (§3.12.8 item 2 asks for the
 corrosion protection to reach it). Input: the wastewater BOD, temperature and pH, the sulfide entering the run, and
 the reaches in flow order (type, length, diameter, slope, n, average flow, material).
+
+![Sewer sulfide build-up and corrosion: the Design tools window with the sample run.](images/manual/tool-sewer-sulfide.png)
 
 The tool reports:
 - sulfide in and out of each reach and the limiting sulfide of each gravity reach (Pomeroy–Parkhurst, EPA 1985 and
@@ -2374,6 +2411,8 @@ Plumbing Code, which adopts the UPC), `UPC` or `IPC`, the kitchen fixtures
 (count, trap size or DFU, and the sink compartment dimensions), meals per peak hour (or seats), hours of operation,
 dishwasher and disposer, the utility's minimum volume, and for the separator the drained area or wash flow.
 
+![Grease and sand/oil interceptors: the Design tools window with the sample run.](images/manual/tool-interceptor-sizing.png)
+
 The tool reports:
 - the gravity grease interceptor volume by fixture units (UPC Table 1014.3.6) and by the meal method (meals × waste
   flow × retention × storage factor), with the larger of those and the utility minimum governing
@@ -2395,6 +2434,8 @@ design (with manhole coordinates from its network or a `[Manholes]` table) and f
 as Civil 3D LandXML imports, typed by name or under `[Networks]`; water mains and other lines can be entered under
 `[Lines]` as polylines with their elevations and finished grade.
 
+![Water main and sewer separation and crossings: the Design tools window with the sample run.](images/manual/tool-water-sewer-separation.png)
+
 The tool reports:
 - every crossing: angle, water and sewer elevations, clearance, water main bury, and how far the joints of a full
   length of water pipe centered on the crossing are from the sewer
@@ -2413,6 +2454,8 @@ Designs a branched pressure sewer fed by grinder pump units, by Rapid City IDCM 
 the reaches of the main (downstream reach, length, the main elevation at each end, the units connected and the pump
 elevation of the lowest one), the discharge elevation, the grinder pump curve, and the service line, pump down volume
 and storage of the units.
+
+![Low-pressure grinder pump sewer: the Design tools window with the sample run.](images/manual/tool-low-pressure-sewer.png)
 
 The tool reports:
 - the design flow of each reach by the rational method Q = 0.5·N + 20 gpm or the probability (pumps at once) method
@@ -2437,6 +2480,8 @@ and year by year to build-out. Input:
 - the basins, with one row for each zone in a basin, giving the manhole the basin drains to, the area, the share built
   today, and the years the rest develops (`[Basins]`)
 
+![Sanitary service area and population projection: the Design tools window with the sample run.](images/manual/tool-sanitary-service-area.png)
+
 The tool reports:
 - basin and service-area totals of population, EDU, average and peak flow today and at build-out (one EDU = PH × QP =
   265 gpd)
@@ -2454,6 +2499,8 @@ Gives the pass criteria for the acceptance tests of a new gravity sewer and, whe
 each test pass or fail. The IDCM sets no test criteria, so the Ten States Standards it adopts are used (§33.85,
 §33.93–33.95, §34.7); the City's standard specifications govern where they differ. Fill in only the sections you
 need.
+
+![Sewer acceptance tests: the Design tools window with the sample run.](images/manual/tool-sewer-acceptance-tests.png)
 
 The tool reports:
 - the low-pressure air test (ASTM F1417): the start pressure (3.5 psig plus 0.433 psi per ft of groundwater) and the
@@ -2476,6 +2523,8 @@ Free · `sewer-self-cleansing` · U.S. units
 Checks whether each sewer cleans itself at the flows it really carries, by the shear stress the flow puts on the pipe
 (τ = γ·R·S) at the daily minimum, the daily dry-weather peak and the design peak, besides the IDCM 2 ft/s rule. Give
 the sewers under [Reaches], or leave the table out to check the project's sanitary sewer network design.
+
+![Sewer self-cleansing and flushing: the Design tools window with the sample run.](images/manual/tool-sewer-self-cleansing.png)
 
 The tool reports:
 - the shear at each flow against the critical shear (1 Pa by default, Yao 1974), the largest grit particle the
