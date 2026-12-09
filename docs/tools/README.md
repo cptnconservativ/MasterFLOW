@@ -73,6 +73,7 @@ tests; every tool's sample input is run by the test suite and must finish withou
 | Erosion and sediment control (RUSLE, silt fence, sediment basin) | Rapid City SWQM 2009 Ch. 1; USDA AH 703 (RUSLE) | [erosion-sediment.md](erosion-sediment.md) |
 | Water quality flow splitter: orifice to the BMP, bypass weir, flow split at the design storm | Orifice and weir equations; Rapid City SWQM 2009 water quality flow; off-line BMP practice | [flow-splitter.md](flow-splitter.md) |
 | ★ Network optimizer: least-cost sizes and inverts | IDCM §4.6; dynamic programming | [network-optimizer.md](network-optimizer.md) |
+| Pipe report by storm: every pipe with the 2-, 10- and 100-yr results side by side | Storm network HGL/EGL solver; IDCM §4.2 and §4.6 | [pipe-storm-report.md](pipe-storm-report.md) |
 | Pipe structural design: RCP D-load class, flexible pipe deflection | AASHTO LRFD §12.10 indirect design, ACPA Standard Installations, ASTM C76; Modified Iowa, Howard (1977) E′ | [pipe-structural.md](pipe-structural.md) |
 | ★ Drainage report builder | IDCM §1.15, §4.1.8; PDF, Word, HTML; live values and changes since issue | [drainage-report.md](drainage-report.md) |
 | ★ Drainage report builder | IDCM §1.15, §4.1.8; PDF, Word, HTML | [drainage-report.md](drainage-report.md) |
