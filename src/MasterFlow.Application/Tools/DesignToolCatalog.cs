@@ -24,6 +24,7 @@ public static class DesignToolCatalog
         ["network-plan-review"] = "Storm sewer design", ["network-optimizer"] = "Storm sewer design", ["plan-profile-dxf"] = "Storm sewer design",
         ["pump-station"] = "Storm sewer design",
         ["swmm-exchange"] = "Storm sewer design", ["dynamic-wave"] = "Storm sewer design",
+        ["pipe-storm-report"] = "Storm sewer design",
         ["sediment-transport"] = "Open channels and structures",
         ["channel-lining"] = "Open channels and structures",
         ["detention-routing"] = "Detention and water quality", ["pond-storage"] = "Detention and water quality",

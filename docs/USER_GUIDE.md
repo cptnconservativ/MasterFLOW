@@ -527,6 +527,7 @@ the pre-checker, the redesign diff and inverse design all re-run those saved inp
 | | Plan and profile sheets (DXF) | `plan-profile-dxf` | ★ Premium |
 | | EPA SWMM 5 exchange | `swmm-exchange` | ★ Premium |
 | | Dynamic-wave storm sewer routing | `dynamic-wave` | ★ Premium |
+| | Pipe report by storm (2-, 10-, 100-yr) | `pipe-storm-report` | Free |
 | | Stormwater pump stations (HEC-24) | `pump-station` | Free |
 | | Manhole and structure size from pipes | `manhole-sizing` | Free |
 | | Pipe structural design (RCP class, flexible deflection) | `pipe-structural` | Free |
@@ -959,6 +960,20 @@ pipe or structure, the value and the limit.
 | HGL | §4.6.7 | At least 1 ft below the rim |
 
 The review reads only the solved network, so it can never disagree with the HGL report.
+
+## Pipe report by storm (2-, 10-, 100-yr)
+
+`pipe-storm-report`
+
+Solves the selected network for the 2-, 10- and 100-year storms (or the storms you list in `storms`) and prints one
+table per pipe with the storms side by side: Q, full-flow capacity, depths, velocities, HGL and EGL at both ends,
+HGL − crown, losses, rim clearance at the upstream structure, surcharge and the IDCM §4.6 checks, each with its
+criterion. A summary (one row per pipe and storm), HGL by structure and two charts come first.
+
+Flows come from the project's Rational method input, run once per storm (`flows = rational`), from `[Pipe flows]` or
+`[Structure inflows]` tables with one column per storm (`flows = table`), or from the network's own minor and design
+flows (`flows = network`). `[Tailwater]` sets a different tailwater for a storm. The minimum velocity is checked at the
+`minimum velocity storm` (2-yr by default, IDCM §4.6.2(3)a). See docs/tools/pipe-storm-report.md.
 
 ## Network optimizer ★ Premium
 
