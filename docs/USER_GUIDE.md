@@ -1,7 +1,7 @@
 ---
 title: "MasterFlow User Manual"
 subtitle: "Storm drainage, hydrology and open-channel hydraulics for Windows"
-date: "Edition 4 of 2 December 2026 · covers MasterFlow 0.14.0 (main after #144): the sanitary sewer tools (#110–#131), the Design tools usability changes (#132–#141) and the review fixes (#144)"
+date: "Edition 5 of 9 December 2026 · covers MasterFlow 0.15.0 (main after #146): the pipe report by storm (#146), plus everything in Edition 4 (0.14.0)"
 ---
 
 # About this manual
@@ -41,6 +41,10 @@ bypass pumping, life-cycle cost, sulfide, interceptors, water/sewer separation, 
 acceptance tests and self-cleansing; #110–#131), the Design tools usability changes (favourites, result grids,
 the Parameters tab, clickable messages, unread-key warnings and the sample banner; #132–#141) and the review fixes
 of #144. All screenshots were retaken from 0.14.0, and every sanitary tool now has one.
+
+Edition 5 covers MasterFlow 0.15.0. It adds the **Pipe report by storm** tool (#146, in the Storm sewer design
+chapter), which lists every pipe with its 2-, 10- and 100-year results side by side, with a screenshot and its
+report chart. The rest of the manual is unchanged from Edition 4.
 
 ## Screenshots
 
@@ -974,6 +978,10 @@ Flows come from the project's Rational method input, run once per storm (`flows 
 `[Structure inflows]` tables with one column per storm (`flows = table`), or from the network's own minor and design
 flows (`flows = network`). `[Tailwater]` sets a different tailwater for a storm. The minimum velocity is checked at the
 `minimum velocity storm` (2-yr by default, IDCM §4.6.2(3)a). See docs/tools/pipe-storm-report.md.
+
+![Pipe report by storm for the sample network: the summary by pipe and the first pipe's table, 2-, 10- and 100-yr side by side.](images/manual/tool-pipe-storm-report.png)
+
+![Report output: HGL of each storm along the longest path, with rim, crown and invert.](images/manual/chart-pipe-storm-report.png)
 
 ## Network optimizer ★ Premium
 
